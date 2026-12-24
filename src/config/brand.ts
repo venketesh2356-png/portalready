@@ -15,7 +15,7 @@ export const BRAND = {
    * Public address of this app's source code, shown in the footer and FAQ when set.
    * Deep Compress uses AGPL software, which generally requires offering it.
    */
-  sourceCodeUrl: '' as string,
+  sourceCodeUrl: 'https://github.com/venketesh2356-png/portalready' as string,
 } as const;
 
 /** Written at build time by scripts/licenses-plugin.mjs */

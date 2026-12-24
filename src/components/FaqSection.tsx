@@ -26,7 +26,11 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'What open-source license applies to Deep Compress (Ghostscript)?',
-    a: 'Deep Compress uses Ghostscript, copyright Artifex Software, Inc., compiled to WebAssembly by the wghostscript project. Both are free software under the GNU Affero General Public License (AGPL), version 3 or later, and are included unmodified and without warranty. The engine runs only inside your browser. The licence texts and links to its source code are in the open-source licences file.',
+    a: `Deep Compress uses Ghostscript, copyright Artifex Software, Inc., compiled to WebAssembly by the wghostscript project. Both are free software under the GNU Affero General Public License (AGPL), version 3 or later, and are included unmodified and without warranty. The engine runs only inside your browser. The licence texts and links to its source code are in the open-source licences file.${
+      BRAND.sourceCodeUrl
+        ? ` ${BRAND.name} itself is shared under the same licence, so anyone can read, use and change its source code.`
+        : ''
+    }`,
     links: [
       { label: 'Open-source licences', href: LICENSES_URL },
       ...(BRAND.sourceCodeUrl

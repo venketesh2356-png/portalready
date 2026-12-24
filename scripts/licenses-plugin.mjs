@@ -61,7 +61,7 @@ export function readGhostscriptVersion(root) {
   return { version: match.slice(1).join('.'), tag: `gs${match.slice(1).join('')}` };
 }
 
-export function buildLicenseText(root) {
+export function buildLicenseText(root, sourceCodeUrl = '') {
   const gs = readGhostscriptVersion(root);
   const sections = collectShippedPackages(root).map((name) => {
     const dir = join(root, 'node_modules', name);
@@ -82,7 +82,12 @@ export function buildLicenseText(root) {
   );
   return `OPEN-SOURCE SOFTWARE IN THIS APP
 
-This app includes the software listed below. Each part stays under its own licence.
+${sourceCodeUrl ? `This app is free software under the GNU Affero General Public License, version 3 or
+later, and comes WITHOUT ANY WARRANTY. Its source code:
+
+  ${sourceCodeUrl}
+
+` : ''}This app includes the software listed below. Each part stays under its own licence.
 
 Deep Compress uses Ghostscript, copyright Artifex Software, Inc., compiled to
 WebAssembly by the wghostscript project. Both are free software under the GNU Affero
@@ -116,11 +121,15 @@ export function licensesPlugin({ sourceCodeUrl }) {
     configureServer(server) {
       server.middlewares.use(`/${FILE_NAME}`, (_req, res) => {
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-        res.end(buildLicenseText(root));
+        res.end(buildLicenseText(root, sourceCodeUrl));
       });
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: FILE_NAME, source: buildLicenseText(root) });
+      this.emitFile({
+        type: 'asset',
+        fileName: FILE_NAME,
+        source: buildLicenseText(root, sourceCodeUrl),
+      });
       if (!sourceCodeUrl) {
         this.warn(
           'BRAND.sourceCodeUrl (src/config/brand.ts) is empty. Deep Compress uses AGPL software, which generally requires offering this app\'s source code to its users.',

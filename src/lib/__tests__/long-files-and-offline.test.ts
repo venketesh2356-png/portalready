@@ -120,4 +120,10 @@ describe('open-source licences', () => {
     expect(text).toMatch(/ghostpdl-downloads\/releases\/tag\/gs\d{4,}/);
     expect(text).toMatch(/wghostscript\/-\/tree\/v\d+\.\d+\.\d+/);
   });
+
+  it("offers this app's own source code only once an address is set", () => {
+    const url = 'https://example.com/source';
+    expect(buildLicenseText('.')).not.toContain('This app is free software');
+    expect(buildLicenseText('.', url)).toContain(url);
+  });
 });

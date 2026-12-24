@@ -404,8 +404,6 @@ export const hi: Dictionary = {
   Resolution: 'रेज़ोल्यूशन',
   'Exact ratio': 'सही अनुपात',
   'A4 page': 'A4 पेज',
-  'Page 1 Preview': 'पेज 1 का प्रीव्यू',
-  'Generated PDF page 1 preview': 'बनी हुई PDF के पेज 1 का प्रीव्यू',
 
   // PDF compressor
   Cancel: 'रोकें',
@@ -541,11 +539,11 @@ export const hi: Dictionary = {
   'Add at least one page to create a PDF.': 'PDF बनाने के लिए कम से कम एक पेज जोड़ें।',
   'Compressing page {} of {} ({} DPI)...': '{2} में से पेज {1} छोटा हो रहा है ({3} DPI)...',
   'Building final PDF ({} DPI)...': 'PDF पूरी हो रही है ({1} DPI)...',
-  'Resolution dropped to {} DPI across {} pages (~{} KB/page) — small text will look blurry. Try "Keep Text Sharp (Smart Mode)" or raise the target size.':
-    '{2} पेज के लिए रेज़ोल्यूशन {1} DPI करना पड़ा (~{3} KB प्रति पेज) — छोटे अक्षर धुंधले दिखेंगे। Fast Smart Mode आज़माएँ या साइज़ बढ़ाएँ।',
-  'Compressed at {} DPI (~{} KB/page). Inspect the "Text Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.':
+  'Resolution dropped to {} DPI across {} pages (~{} KB/page) — small text will look blurry. Raise the target size or, for a PDF with digital text, try Fast Smart Mode.':
+    '{2} पेज के लिए रेज़ोल्यूशन {1} DPI करना पड़ा (~{3} KB प्रति पेज) — छोटे अक्षर धुंधले दिखेंगे। साइज़ बढ़ाएँ या, डिजिटल अक्षरों वाली PDF हो तो, Fast Smart Mode आज़माएँ।',
+  'Compressed at {} DPI (~{} KB/page). Inspect the "100% Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.':
     '{1} DPI पर छोटी हुई (~{2} KB प्रति पेज)। 100% ज़ूम में देखें — छोटे अक्षर साफ न हों तो ब्लैक-एंड-व्हाइट चुनें या KB बढ़ाएँ।',
-  'Heavy JPEG compression was required to fit under this limit. Inspect the "Text Zoom" preview below to confirm text is crisp enough.':
+  'Heavy JPEG compression was required to fit under this limit. Inspect the "100% Zoom" preview below to confirm text is crisp enough.':
     'इस सीमा में लाने के लिए क्वालिटी काफी घटानी पड़ी। 100% ज़ूम में देखें कि अक्षर ठीक से पढ़े जा रहे हैं।',
   'Could not compress this PDF.': 'यह PDF छोटी नहीं हो सकी।',
   'Even at {} DPI and lowest quality, this {}-page PDF could not fit strictly under {} KB. Try enabling Grayscale mode, removing extra pages, or raising the KB limit.':

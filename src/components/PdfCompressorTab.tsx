@@ -11,10 +11,10 @@ import {
   SlidersHorizontal,
   Sparkles,
   Zap,
-  ZoomIn,
 } from 'lucide-react';
 import { DropZone } from './DropZone';
 import { NumberField } from './NumberField';
+import { ReadabilityPreview } from './ReadabilityPreview';
 import { StatusCard } from './StatusCard';
 import { PDF_TARGET_PRESETS } from '../data/presets';
 import { triggerBlobDownload } from '../lib/download';
@@ -60,7 +60,6 @@ export function PdfCompressorTab({
   const [customKB, setCustomKB] = useState<number>(presetTargetKB ?? 250);
   const [grayscale, setGrayscale] = useState<boolean>(presetGrayscale ?? false);
   const [compressionMode, setCompressionMode] = useState<PdfCompressionMode>('smart');
-  const [previewZoom, setPreviewZoom] = useState<'full' | 'crop'>('full');
 
   const [isCompressing, setIsCompressing] = useState(false);
   const [progress, setProgress] = useState<PdfProgress | null>(null);
@@ -129,7 +128,6 @@ export function PdfCompressorTab({
     setFileError(null);
     setCompressError(null);
     setResult(null);
-    setPreviewZoom('full');
     setIsLoadingFile(true);
 
     try {
@@ -221,7 +219,6 @@ export function PdfCompressorTab({
     setIsCompressing(true);
     setCompressError(null);
     setResult(null);
-    setPreviewZoom('full');
     setProgress({
       stage: mode === 'deep' ? 'loading-engine' : 'preparing',
       currentPage: 0,
@@ -900,57 +897,10 @@ export function PdfCompressorTab({
           </div>
 
           {result.previewDataUrl && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-5">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-slate-700">
-                  {tr('Page 1 Readability Preview')}
-                </p>
-                {result.previewCropDataUrl && (
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewZoom('full')}
-                      className={[
-                        'rounded-md px-2 py-0.5 transition-colors',
-                        previewZoom === 'full' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600',
-                      ].join(' ')}
-                    >
-                      {tr('Full')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewZoom('crop')}
-                      className={[
-                        'inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 transition-colors',
-                        previewZoom === 'crop' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600',
-                      ].join(' ')}
-                    >
-                      <ZoomIn className="h-2.5 w-2.5" aria-hidden="true" />
-                      {tr('100% Zoom')}
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3">
-                <img
-                  src={
-                    previewZoom === 'crop' && result.previewCropDataUrl
-                      ? result.previewCropDataUrl
-                      : result.previewDataUrl
-                  }
-                  alt={
-                    previewZoom === 'crop'
-                      ? tr('Compressed PDF page 1 100% text sharpness crop')
-                      : tr('Compressed PDF page 1 preview')
-                  }
-                  className={
-                    previewZoom === 'crop'
-                      ? 'max-h-56 w-auto rounded-sm border border-slate-300 bg-white shadow-sm'
-                      : 'max-h-60 w-auto rounded-sm bg-white shadow-sm'
-                  }
-                />
-              </div>
-            </div>
+            <ReadabilityPreview
+              pageUrl={result.previewDataUrl}
+              zoomUrl={result.previewCropDataUrl}
+            />
           )}
 
           {result.sizeBreakdown && (

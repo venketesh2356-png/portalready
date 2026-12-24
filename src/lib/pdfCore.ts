@@ -326,15 +326,15 @@ export async function compressPagesToTargetPdf(
       const lowReadabilityWarning = actualDpi < 100 || verifyQ < 0.28;
       if (actualDpi < 72) {
         warnings.push(
-          `Resolution dropped to ${actualDpi} DPI across ${totalPages} pages (~${(targetKB / totalPages).toFixed(1)} KB/page) — small text will look blurry. Try "Keep Text Sharp (Smart Mode)" or raise the target size.`,
+          `Resolution dropped to ${actualDpi} DPI across ${totalPages} pages (~${(targetKB / totalPages).toFixed(1)} KB/page) — small text will look blurry. Raise the target size or, for a PDF with digital text, try Fast Smart Mode.`,
         );
       } else if (actualDpi < 100) {
         warnings.push(
-          `Compressed at ${actualDpi} DPI (~${(targetKB / totalPages).toFixed(1)} KB/page). Inspect the "Text Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.`,
+          `Compressed at ${actualDpi} DPI (~${(targetKB / totalPages).toFixed(1)} KB/page). Inspect the "100% Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.`,
         );
       } else if (verifyQ < 0.28) {
         warnings.push(
-          'Heavy JPEG compression was required to fit under this limit. Inspect the "Text Zoom" preview below to confirm text is crisp enough.',
+          'Heavy JPEG compression was required to fit under this limit. Inspect the "100% Zoom" preview below to confirm text is crisp enough.',
         );
       }
 

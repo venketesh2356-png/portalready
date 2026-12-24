@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { DropZone } from './DropZone';
 import { NumberField } from './NumberField';
+import { ReadabilityPreview } from './ReadabilityPreview';
 import { StatusCard } from './StatusCard';
 import { PDF_TARGET_PRESETS } from '../data/presets';
 import { triggerBlobDownload } from '../lib/download';
@@ -248,7 +249,7 @@ export function ImagesToPdfTab() {
             <button
               type="button"
               onClick={clearAll}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-rose-700 hover:bg-rose-50 max-sm:min-h-9"
             >
               {tr('Clear All')}
             </button>
@@ -342,7 +343,7 @@ export function ImagesToPdfTab() {
                       aria-label={tr(`Move page ${idx + 1} up`)}
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, idx - 1)}
-                      className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35"
+                      className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-35"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -351,7 +352,7 @@ export function ImagesToPdfTab() {
                       aria-label={tr(`Move page ${idx + 1} down`)}
                       disabled={idx === items.length - 1}
                       onClick={() => moveItem(idx, idx + 1)}
-                      className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35"
+                      className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-35"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -359,7 +360,7 @@ export function ImagesToPdfTab() {
                       type="button"
                       aria-label={tr(`Rotate page ${idx + 1} 90 degrees`)}
                       onClick={() => rotateItem(item.id)}
-                      className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
                     >
                       <RotateCw className="h-3.5 w-3.5" />
                     </button>
@@ -367,7 +368,7 @@ export function ImagesToPdfTab() {
                       type="button"
                       aria-label={tr(`Remove page ${idx + 1}`)}
                       onClick={() => removeItem(item.id)}
-                      className="ml-auto rounded-md border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50"
+                      className="ml-auto flex h-9 w-9 items-center justify-center rounded-md border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -605,18 +606,10 @@ export function ImagesToPdfTab() {
           </div>
 
           {result.previewDataUrl && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-5">
-              <p className="mb-2.5 text-xs font-semibold text-slate-700">
-                {tr('Page 1 Preview')}
-              </p>
-              <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3">
-                <img
-                  src={result.previewDataUrl}
-                  alt={tr('Generated PDF page 1 preview')}
-                  className="max-h-60 w-auto rounded-sm bg-white shadow-sm"
-                />
-              </div>
-            </div>
+            <ReadabilityPreview
+              pageUrl={result.previewDataUrl}
+              zoomUrl={result.previewCropDataUrl}
+            />
           )}
         </div>
       )}

@@ -87,6 +87,22 @@ export async function processBatchItem(
   }
 }
 
+/**
+ * Returns the queue as it must look when a run starts: every earlier output is
+ * dropped, so cancelling part-way can never leave files made with old settings
+ * marked as passed next to the new ones.
+ */
+export function resetBatchForRun(items: BatchQueueItem[]): BatchQueueItem[] {
+  return items.map((item) => ({
+    ...item,
+    status: 'pending',
+    wasHeicConverted: false,
+    previewUrl: null,
+    result: null,
+    error: null,
+  }));
+}
+
 export function buildBatchZipFilename(): string {
   return `${BRAND.filenamePrefix.toLowerCase()}-batch.zip`;
 }

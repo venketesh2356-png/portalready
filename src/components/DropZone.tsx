@@ -9,6 +9,7 @@ interface DropZoneProps {
   formatsLabel: string;
   error?: string | null;
   compact?: boolean;
+  disabled?: boolean;
   onFiles: (files: File[]) => void;
 }
 
@@ -20,6 +21,7 @@ export function DropZone({
   formatsLabel,
   error,
   compact = false,
+  disabled = false,
   onFiles,
 }: DropZoneProps) {
   const inputId = useId();
@@ -27,7 +29,7 @@ export function DropZone({
   const [isDragging, setIsDragging] = useState(false);
 
   const handleSelected = (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
+    if (disabled || !fileList || fileList.length === 0) return;
     onFiles(Array.from(fileList));
     // Reset value so re-selecting the exact same file fires onChange again
     if (inputRef.current) inputRef.current.value = '';
@@ -37,8 +39,9 @@ export function DropZone({
     <div className="space-y-2">
       <div
         role="button"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
         aria-label={title}
+        aria-disabled={disabled}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -48,7 +51,7 @@ export function DropZone({
         }}
         onDragOver={(e) => {
           e.preventDefault();
-          setIsDragging(true);
+          if (!disabled) setIsDragging(true);
         }}
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -63,6 +66,7 @@ export function DropZone({
         className={[
           'group relative flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed text-center transition-colors',
           compact ? 'px-4 py-5' : 'px-6 py-10 sm:py-12',
+          disabled ? 'pointer-events-none opacity-60' : '',
           isDragging
             ? 'border-blue-600 bg-blue-50/70'
             : 'border-slate-300 bg-slate-50/70 hover:border-blue-500 hover:bg-blue-50/30',
@@ -74,6 +78,7 @@ export function DropZone({
           type="file"
           accept={accept}
           multiple={multiple}
+          disabled={disabled}
           className="sr-only"
           onChange={(e) => handleSelected(e.target.files)}
         />

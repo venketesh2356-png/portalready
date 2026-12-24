@@ -63,6 +63,33 @@ export function inspectJpegSegments(bytes: Uint8Array): {
   return { segments, sosOffset: -1 };
 }
 
+/**
+ * Removes EXIF (APP1) segments. Browsers rotate a decoded JPEG by its EXIF
+ * orientation but PDF viewers ignore it, so it must go before re-encoding an
+ * image that lives inside a PDF.
+ */
+export function stripJpegExif(bytes: Uint8Array): Uint8Array {
+  const exif = inspectJpegSegments(bytes).segments.filter((seg) => seg.marker === 0xe1);
+  if (exif.length === 0) return bytes;
+  const parts: Uint8Array[] = [];
+  let cursor = 0;
+  for (const seg of exif) {
+    parts.push(bytes.subarray(cursor, seg.offset));
+    // seg.offset may point at 0xFF fill bytes, so step to the marker byte first
+    let markerAt = seg.offset;
+    while (bytes[markerAt] === 0xff) markerAt += 1;
+    cursor = markerAt + 1 + seg.length;
+  }
+  parts.push(bytes.subarray(cursor));
+  const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
 function isJfifApp0(bytes: Uint8Array, segment: JpegSegmentInfo): boolean {
   if (segment.marker !== 0xe0 || segment.length < 16) return false;
   const p = segment.offset + 4; // after FF E0 len_hi len_lo

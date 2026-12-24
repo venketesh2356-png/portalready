@@ -47,7 +47,11 @@ export default defineConfig({
         // Precache app shell, React chunks, pdfjs worker, pdf-lib, and jszip.
         // Keep optional heavy WASM decoders (HEIC 3.2 MB & Ghostscript 16.5 MB raw / ~11 MB gzip)
         // in CacheFirst runtime caches so initial install stays fast while working offline after first use.
-        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,webp,woff2}'],
+        globPatterns: [
+          '**/*.{js,mjs,css,html,ico,png,svg,webp,woff2}',
+          // Small pdf.js scan decoders (JBIG2/fax and JPEG 2000), needed offline
+          '**/{jbig2,openjpeg}-*.wasm',
+        ],
         globIgnores: ['**/heic-to-*.js', '**/wghostscript*.wasm', '**/wghostscript*.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',

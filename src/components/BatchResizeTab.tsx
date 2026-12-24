@@ -22,6 +22,7 @@ import {
   buildBatchZipFilename,
   createBatchZipBlob,
   processBatchItem,
+  resetBatchForRun,
 } from '../lib/batchEngine';
 import { triggerBlobDownload } from '../lib/download';
 import {
@@ -85,7 +86,7 @@ export function BatchResizeTab({
   const [isZipping, setIsZipping] = useState(false);
   const [progressIndex, setProgressIndex] = useState(0);
   const [progressTotal, setProgressTotal] = useState(0);
-  const [isStale, setIsStale] = useState(false);
+  const [lastRunSettings, setLastRunSettings] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const itemsRef = useRef<BatchQueueItem[]>([]);
@@ -97,9 +98,6 @@ export function BatchResizeTab({
       setSignatureCleanup(Boolean(activePreset.defaultSignatureCleanup));
     } else {
       setSignatureCleanup(false);
-    }
-    if (itemsRef.current.some((it) => it.result !== null)) {
-      setIsStale(true);
     }
   }, [activePreset?.id, selectedPresetId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -113,17 +111,29 @@ export function BatchResizeTab({
     };
   }, []);
 
-  const markSettingsChanged = () => {
-    if (itemsRef.current.some((it) => it.result !== null)) {
-      setIsStale(true);
-    }
-  };
+  // Outputs are stale whenever they were made with settings other than the current ones
+  const currentSettings = JSON.stringify([
+    resolvedSpec,
+    fitStrategy,
+    signatureCleanup,
+    autoConvertHeic,
+    allowPadding,
+  ]);
+  const isStale =
+    lastRunSettings !== null &&
+    lastRunSettings !== currentSettings &&
+    items.some((it) => it.result !== null || it.status === 'error');
 
   // Recompute clean numbered filenames whenever items count or format changes
   const withRenumberedFilenames = (list: BatchQueueItem[], format: 'jpeg' | 'png') =>
     list.map((item, idx) => ({
       ...item,
-      outputFilename: buildBatchOutputFilename(idx, item.originalName, format),
+      // Finished files keep the extension of the format they were encoded in
+      outputFilename: buildBatchOutputFilename(
+        idx,
+        item.originalName,
+        item.result?.format ?? format,
+      ),
     }));
 
   const handleFiles = useCallback(
@@ -182,7 +192,7 @@ export function BatchResizeTab({
     }
     setItems([]);
     setUploadNotice(null);
-    setIsStale(false);
+    setLastRunSettings(null);
     setProgressIndex(0);
     setProgressTotal(0);
   };
@@ -196,12 +206,15 @@ export function BatchResizeTab({
     abortRef.current = controller;
 
     setIsProcessing(true);
-    setIsStale(false);
+    setLastRunSettings(currentSettings);
     setProgressIndex(0);
     setProgressTotal(queue.length);
 
     // Renumber cleanly right before processing
-    const snapshot = withRenumberedFilenames(queue, resolvedSpec.format);
+    for (const item of queue) {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    }
+    const snapshot = withRenumberedFilenames(resetBatchForRun(queue), resolvedSpec.format);
     setItems(snapshot);
 
     for (let i = 0; i < snapshot.length; i++) {
@@ -312,7 +325,6 @@ export function BatchResizeTab({
           resolvedSpec={resolvedSpec}
           onChange={(updater) => {
             setCustomSpec(updater);
-            markSettingsChanged();
           }}
         />
       )}
@@ -334,7 +346,6 @@ export function BatchResizeTab({
             type="button"
             onClick={() => {
               setFitStrategy('center-crop');
-              markSettingsChanged();
             }}
             className={[
               'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-all',
@@ -356,7 +367,6 @@ export function BatchResizeTab({
             type="button"
             onClick={() => {
               setFitStrategy('fit-pad');
-              markSettingsChanged();
             }}
             className={[
               'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-all',
@@ -388,7 +398,6 @@ export function BatchResizeTab({
               checked={signatureCleanup}
               onChange={(e) => {
                 setSignatureCleanup(e.target.checked);
-                markSettingsChanged();
               }}
               className="h-4 w-4 rounded accent-blue-700"
             />
@@ -401,7 +410,6 @@ export function BatchResizeTab({
               checked={autoConvertHeic}
               onChange={(e) => {
                 setAutoConvertHeic(e.target.checked);
-                markSettingsChanged();
               }}
               className="h-4 w-4 rounded accent-blue-700"
             />
@@ -417,7 +425,6 @@ export function BatchResizeTab({
                 checked={allowPadding}
                 onChange={(e) => {
                   setAllowPadding(e.target.checked);
-                  markSettingsChanged();
                 }}
                 className="h-4 w-4 rounded accent-blue-700"
               />
@@ -517,7 +524,7 @@ export function BatchResizeTab({
 
                 <button
                   type="button"
-                  disabled={passedCount === 0 || isZipping}
+                  disabled={passedCount === 0 || isZipping || isStale}
                   onClick={handleDownloadZip}
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
@@ -634,8 +641,9 @@ export function BatchResizeTab({
                     {item.result && (
                       <button
                         type="button"
+                        disabled={isStale}
                         onClick={() => triggerBlobDownload(item.result!.blob, item.outputFilename)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         Download

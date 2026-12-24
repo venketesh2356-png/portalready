@@ -43,6 +43,7 @@ export function ImagesToPdfTab() {
   const [items, setItems] = useState<QueuedImage[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [ingestStatus, setIngestStatus] = useState<string | null>(null);
+  const [isIngesting, setIsIngesting] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
@@ -80,6 +81,7 @@ export function ImagesToPdfTab() {
   const handleFiles = useCallback(async (files: File[]) => {
     setFileError(null);
     setIngestStatus(null);
+    setIsIngesting(true);
     const loadedItems: QueuedImage[] = [];
     const errors: string[] = [];
 
@@ -106,6 +108,7 @@ export function ImagesToPdfTab() {
     }
 
     setIngestStatus(null);
+    setIsIngesting(false);
     if (errors.length > 0) {
       setFileError(errors[0]);
     }
@@ -197,20 +200,23 @@ export function ImagesToPdfTab() {
         signal: controller.signal,
       });
 
+      if (controller.signal.aborted) return;
       setResult(built);
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
+      if (controller.signal.aborted) {
         setBuildError(null);
       } else {
         setBuildError(err instanceof Error ? err.message : 'Failed to build PDF.');
       }
     } finally {
-      setIsBuilding(false);
-      setProgress(null);
+      if (abortRef.current === controller) {
+        setIsBuilding(false);
+        setProgress(null);
+      }
     }
   };
 
-  const outputFilename = buildPdfFilename('portal-documents', targetKB);
+  const outputFilename = buildPdfFilename('portal-documents', result?.targetKB ?? targetKB);
 
   const progressPercent = progress
     ? progress.stage === 'rendering'
@@ -250,6 +256,7 @@ export function ImagesToPdfTab() {
           accept={ACCEPTED_IMAGE_ACCEPT}
           multiple
           compact={items.length > 0}
+          disabled={isBuilding || isIngesting}
           title={
             items.length > 0
               ? 'Add more photos'
@@ -269,11 +276,12 @@ export function ImagesToPdfTab() {
 
         {/* Reorderable page list */}
         {items.length > 0 && (
+          <fieldset disabled={isBuilding} className="min-w-0 disabled:opacity-60">
           <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {items.map((item, idx) => (
               <li
                 key={item.id}
-                draggable
+                draggable={!isBuilding}
                 onDragStart={() => setDragIndex(idx)}
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -365,6 +373,7 @@ export function ImagesToPdfTab() {
               </li>
             ))}
           </ul>
+          </fieldset>
         )}
       </section>
 
@@ -374,6 +383,7 @@ export function ImagesToPdfTab() {
           2. Page Fit &amp; Max PDF Size
         </h2>
 
+        <fieldset disabled={isBuilding} className="min-w-0 disabled:opacity-60">
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {PAGE_FIT_OPTIONS.map((opt) => (
             <button
@@ -487,6 +497,8 @@ export function ImagesToPdfTab() {
           </label>
         </div>
 
+        </fieldset>
+
         {/* Build CTA */}
         <div className="mt-4">
           {isBuilding ? (
@@ -515,7 +527,7 @@ export function ImagesToPdfTab() {
           ) : (
             <button
               type="button"
-              disabled={items.length === 0}
+              disabled={items.length === 0 || isIngesting}
               onClick={handleBuildPdf}
               className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
@@ -550,7 +562,7 @@ export function ImagesToPdfTab() {
               }
               headline={
                 !result.reachedTarget
-                  ? `Could not fit strictly under ${targetKB} KB`
+                  ? `Could not fit strictly under ${result.targetKB} KB`
                   : result.lowReadabilityWarning
                     ? 'PDF created under target — review readability'
                     : 'Portal PDF ready for upload'
@@ -573,7 +585,7 @@ export function ImagesToPdfTab() {
                 {
                   label: 'Final Size',
                   value: formatKB(result.bytes),
-                  sublabel: `Target: ≤ ${targetKB} KB`,
+                  sublabel: `Target: ≤ ${result.targetKB} KB`,
                 },
                 {
                   label: 'Pages',

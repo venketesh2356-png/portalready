@@ -402,6 +402,7 @@ export async function compressPagesToTargetPdf(
           previewCropDataUrl: canvases[0] ? makeReadabilityCropDataUrl(canvases[0].canvas) : null,
           reachedTarget: true,
           lowReadabilityWarning,
+          targetKB,
           targetMaxBytes,
           warnings,
           originalBytes,
@@ -431,6 +432,7 @@ export async function compressPagesToTargetPdf(
       previewDataUrl: jpegBytesToDataUrl(bestFallback.firstPageJpeg),
       reachedTarget: false,
       lowReadabilityWarning: true,
+      targetKB,
       targetMaxBytes,
       warnings: [
         `Even at ${bestFallback.dpi} DPI and lowest quality, this ${totalPages}-page PDF could not fit strictly under ${targetKB} KB. Try enabling Grayscale mode, removing extra pages, or raising the KB limit.`,

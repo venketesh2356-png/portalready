@@ -119,6 +119,40 @@ export interface CropRenderOptions {
 }
 
 /**
+ * Maps a crop box onto its own canvas without ever changing its aspect ratio.
+ * The cropper lets the box extend past the photo (zoomed out or dragged beyond an
+ * edge), so the photo is positioned inside the box and any uncovered area stays
+ * background. Clamping the box to the photo instead would stretch faces.
+ */
+export function computeCropPlacement(
+  crop: CropAreaPixels,
+  sourceWidth: number,
+  sourceHeight: number,
+  sourceScale = 1,
+  maxArea = MAX_CANVAS_AREA,
+): {
+  canvasWidth: number;
+  canvasHeight: number;
+  drawX: number;
+  drawY: number;
+  drawWidth: number;
+  drawHeight: number;
+} {
+  const boxW = Math.max(1, crop.width * sourceScale);
+  const boxH = Math.max(1, crop.height * sourceScale);
+  // A zoomed-out box can be several times larger than the photo itself
+  const fit = Math.min(1, Math.sqrt(maxArea / (boxW * boxH)));
+  return {
+    canvasWidth: Math.max(1, Math.round(boxW * fit)),
+    canvasHeight: Math.max(1, Math.round(boxH * fit)),
+    drawX: -crop.x * sourceScale * fit,
+    drawY: -crop.y * sourceScale * fit,
+    drawWidth: sourceWidth * fit,
+    drawHeight: sourceHeight * fit,
+  };
+}
+
+/**
  * Extracts the exact cropped region at `rotationDeg` (matching react-easy-crop's
  * coordinate system) and resizes cleanly to `targetWidth x targetHeight`.
  */
@@ -169,19 +203,18 @@ export function renderCroppedCanvas(
 
   // Extract crop box (defaults to centered full frame if not yet reported)
   const crop = cropArea ?? { x: 0, y: 0, width: rotatedW, height: rotatedH };
-  const sx = Math.max(0, Math.round(crop.x * rotScale));
-  const sy = Math.max(0, Math.round(crop.y * rotScale));
-  const sw = Math.max(1, Math.min(canvasW - sx, Math.round(crop.width * rotScale)));
-  const sh = Math.max(1, Math.min(canvasH - sy, Math.round(crop.height * rotScale)));
+  const place = computeCropPlacement(crop, canvasW, canvasH, rotScale);
 
-  const cropCanvas = createCanvas(sw, sh);
+  const cropCanvas = createCanvas(place.canvasWidth, place.canvasHeight);
   const cropCtx = cropCanvas.getContext('2d');
   if (!cropCtx) throw new Error('Canvas 2D context is unavailable.');
   if (bg) {
     cropCtx.fillStyle = bg;
-    cropCtx.fillRect(0, 0, sw, sh);
+    cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
   }
-  cropCtx.drawImage(rotCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+  cropCtx.imageSmoothingEnabled = true;
+  cropCtx.imageSmoothingQuality = 'high';
+  cropCtx.drawImage(rotCanvas, place.drawX, place.drawY, place.drawWidth, place.drawHeight);
 
   if (options.signatureCleanup) {
     applySignatureCleanup(cropCanvas, options.signatureStrength ?? 65);

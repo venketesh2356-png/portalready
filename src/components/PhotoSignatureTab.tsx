@@ -250,8 +250,19 @@ export function PhotoSignatureTab({
     setFileError(null);
   };
 
-  const handleCropComplete = useCallback((_area: Area, pixels: Area) => {
-    setCroppedAreaPixels(pixels);
+  // onCropAreaChange (unlike onCropComplete) also fires when the crop is reset from
+  // code, e.g. switching between presets with the same shape, so the exported file
+  // always matches the box on screen.
+  const handleCropAreaChange = useCallback((_area: Area, pixels: Area) => {
+    setCroppedAreaPixels((prev) =>
+      prev &&
+      prev.x === pixels.x &&
+      prev.y === pixels.y &&
+      prev.width === pixels.width &&
+      prev.height === pixels.height
+        ? prev
+        : pixels,
+    );
   }, []);
 
   // Debounced exact rendering + binary-search KB compression
@@ -302,6 +313,8 @@ export function PhotoSignatureTab({
       } catch (err) {
         if (currentRun !== runIdRef.current) return;
         setFileError(err instanceof Error ? err.message : 'Processing failed.');
+        // Never leave a file made with earlier settings downloadable
+        setResult(null);
       } finally {
         if (currentRun === runIdRef.current) {
           setIsProcessing(false);
@@ -497,7 +510,7 @@ export function PhotoSignatureTab({
                 showGrid={true}
                 onCropChange={setCrop}
                 onZoomChange={setZoom}
-                onCropComplete={handleCropComplete}
+                onCropAreaChange={handleCropAreaChange}
                 objectFit="contain"
               />
             </div>
@@ -713,6 +726,7 @@ export function PhotoSignatureTab({
 
             {result && statusMeta && (
               <StatusCard
+              downloadDisabled={isProcessing}
                 tone={statusMeta.tone}
                 headline={statusMeta.headline}
                 detail={statusMeta.detail}

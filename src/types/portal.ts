@@ -130,6 +130,8 @@ export interface PdfCompressionResult {
   previewCropDataUrl?: string | null;
   reachedTarget: boolean;
   lowReadabilityWarning: boolean;
+  /** The KB limit this file was actually made for (labels must use this, not the live setting) */
+  targetKB: number;
   targetMaxBytes: number;
   warnings: string[];
   originalBytes?: number;

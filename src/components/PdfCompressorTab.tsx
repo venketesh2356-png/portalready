@@ -64,6 +64,8 @@ export function PdfCompressorTab({
   const loadedDocRef = useRef<LoadedPdfInfo | null>(null);
 
   useEffect(() => {
+    // A preset picked on another tab replaces the settings of any run in progress
+    abortRef.current?.abort();
     if (presetTargetKB) {
       const matching = PDF_TARGET_PRESETS.find((p) => p.maxKB === presetTargetKB);
       if (matching) {
@@ -238,6 +240,7 @@ export function PdfCompressorTab({
         if (controller.signal.aborted) return;
 
         setResult({
+          targetKB,
           blob: gsRes.blob,
           bytes: gsRes.bytes,
           pageCount: pdfInfo.pageCount,
@@ -266,8 +269,10 @@ export function PdfCompressorTab({
           onProgress: (p) => setProgress(p),
           signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
 
         setResult({
+          targetKB,
           blob: smart.blob,
           bytes: smart.bytes,
           pageCount: smart.pageCount,
@@ -305,16 +310,20 @@ export function PdfCompressorTab({
         signal: controller.signal,
       });
 
+      if (controller.signal.aborted) return;
       setResult({ ...compressed, engineUsed: 'raster' });
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
+      if (controller.signal.aborted) {
         setCompressError(null);
       } else {
         setCompressError(err instanceof Error ? err.message : 'PDF compression failed.');
       }
     } finally {
-      setIsCompressing(false);
-      setProgress(null);
+      // A newer run may already own the progress UI
+      if (abortRef.current === controller) {
+        setIsCompressing(false);
+        setProgress(null);
+      }
     }
   };
 
@@ -323,6 +332,8 @@ export function PdfCompressorTab({
   };
 
   const outputFilename = file ? buildPdfFilename(file.name, targetKB) : `compressed-${targetKB}kb.pdf`;
+  const resultFilename =
+    file && result ? buildPdfFilename(file.name, result.targetKB) : outputFilename;
 
   const progressPercent = progress
     ? progress.stage === 'loading-engine'
@@ -356,6 +367,7 @@ export function PdfCompressorTab({
           </span>
         </div>
 
+        <fieldset disabled={isCompressing} className="min-w-0 disabled:opacity-60">
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {PDF_TARGET_PRESETS.map((opt) => {
             const active = selectedTargetMode === opt.id;
@@ -527,6 +539,7 @@ export function PdfCompressorTab({
             className="mt-0.5 h-4 w-4 shrink-0 rounded accent-blue-700"
           />
         </label>
+        </fieldset>
       </section>
 
       {/* Step 2: Upload PDF */}
@@ -594,7 +607,7 @@ export function PdfCompressorTab({
                       : 'Small text may look blurry at this limit — raising the target helps keep letters sharp.'}
                   </p>
                 </div>
-                {recommendedKB > targetKB && (
+                {recommendedKB > targetKB && !isCompressing && (
                   <button
                     type="button"
                     onClick={() => {
@@ -703,16 +716,16 @@ export function PdfCompressorTab({
                 result.preservedVectorText && result.reachedTarget
                   ? 'Compressed cleanly — vector text kept razor-sharp!'
                   : result.preservedVectorText && !result.reachedTarget
-                    ? `Text kept sharp at ${formatKB(result.bytes)} (above ${targetKB} KB)`
+                    ? `Text kept sharp at ${formatKB(result.bytes)} (above ${result.targetKB} KB)`
                     : !result.reachedTarget
-                      ? `Could not fit strictly under ${targetKB} KB`
+                      ? `Could not fit strictly under ${result.targetKB} KB`
                       : result.lowReadabilityWarning
                         ? 'Compressed under target — review text zoom'
                         : 'Compressed cleanly under target limit'
               }
               detail={result.warnings[0]}
-              filename={outputFilename}
-              onDownload={() => triggerBlobDownload(result.blob, outputFilename)}
+              filename={resultFilename}
+              onDownload={() => triggerBlobDownload(result.blob, resultFilename)}
               finalBytes={result.bytes}
               extraAction={
                 result.preservedVectorText && !result.reachedTarget ? (
@@ -768,7 +781,7 @@ export function PdfCompressorTab({
                 {
                   label: 'Final Size',
                   value: formatKB(result.bytes),
-                  sublabel: `Target: ≤ ${targetKB} KB`,
+                  sublabel: `Target: ≤ ${result.targetKB} KB`,
                 },
                 {
                   label: 'Saved',

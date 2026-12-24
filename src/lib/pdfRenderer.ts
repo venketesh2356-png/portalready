@@ -1,11 +1,15 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { applyDocumentGrayscale, createCanvas } from './imageEngine';
+import { createDecoderFactory } from './pdfImageDecoders';
 
 // Bundle worker locally — zero CDN requests, 100% offline/CSP compliant
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 const MAX_CANVAS_AREA = 15_500_000;
+
+/** Documents whose scan decoder could not be loaded; their pages would render blank. */
+const docsMissingDecoder = new WeakSet<pdfjsLib.PDFDocumentProxy>();
 
 export interface LoadedPdfInfo {
   doc: pdfjsLib.PDFDocumentProxy;
@@ -21,12 +25,17 @@ export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
   const data = new Uint8Array(buffer);
 
   try {
+    let openedDoc: pdfjsLib.PDFDocumentProxy | null = null;
     const loadingTask = pdfjsLib.getDocument({
       data,
+      BinaryDataFactory: createDecoderFactory(() => {
+        if (openedDoc) docsMissingDecoder.add(openedDoc);
+      }),
       // Keep rendering fully local without fetching remote font packs
       useSystemFonts: true,
     });
     const doc = await loadingTask.promise;
+    openedDoc = doc;
     const destroy = () => doc.loadingTask.destroy();
     const pageCount = doc.numPages;
 
@@ -122,6 +131,12 @@ export async function renderPdfPageToCanvas(
 
     if (signal?.aborted) {
       throw new DOMException('Cancelled', 'AbortError');
+    }
+
+    if (docsMissingDecoder.has(doc)) {
+      throw new Error(
+        'Could not load the decoder for the scanned images in this PDF, so pages would come out blank. Check your connection, choose the PDF again and retry.',
+      );
     }
 
     if (grayscale) {

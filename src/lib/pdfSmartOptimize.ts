@@ -14,6 +14,7 @@ import {
   createCanvas,
   scaleCanvasHighQuality,
 } from './imageEngine';
+import { stripJpegExif } from './jpegUtils';
 import { computeSafeBounds } from './units';
 
 export interface SmartPdfOptimizeOptions {
@@ -46,6 +47,8 @@ interface ImageCandidate {
   filterName: string;
   channels: 1 | 3;
   predictor: number;
+  /** Per-channel sample mapping such as [1, 0] for inverted scans; null when default */
+  decode: [number, number] | null;
   smaskRef: PDFRef | null;
   isFullPageScan: boolean;
 }
@@ -96,6 +99,38 @@ function resolveColorChannels(dict: PDFDict): 1 | 3 | null {
     }
   }
   return null;
+}
+
+/**
+ * Reads the /Decode sample mapping. Returns null for the default mapping, one
+ * [min, max] pair when every channel shares it, or 'unsupported' otherwise.
+ */
+function readDecode(dict: PDFDict, channels: number): [number, number] | null | 'unsupported' {
+  if (!dict.has(PDFName.of('Decode'))) return null;
+  const arr = dict.lookup(PDFName.of('Decode'));
+  if (!(arr instanceof PDFArray) || arr.size() !== channels * 2) return 'unsupported';
+  const values: number[] = [];
+  for (let i = 0; i < arr.size(); i++) {
+    const n = arr.lookup(i);
+    if (!(n instanceof PDFNumber)) return 'unsupported';
+    values.push(n.asNumber());
+  }
+  const [min, max] = values;
+  if (values.some((v, i) => v !== (i % 2 === 0 ? min : max))) return 'unsupported';
+  return min === 0 && max === 1 ? null : [min, max];
+}
+
+/** Transparency masks are images too, but must stay lossless DeviceGray. */
+function collectMaskRefs(pdfDoc: PDFDocument): Set<string> {
+  const refs = new Set<string>();
+  for (const [, obj] of pdfDoc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream)) continue;
+    for (const key of ['SMask', 'Mask']) {
+      const ref = obj.dict.get(PDFName.of(key));
+      if (ref instanceof PDFRef) refs.add(ref.toString());
+    }
+  }
+  return refs;
 }
 
 function getFlatePredictor(dict: PDFDict): number {
@@ -573,12 +608,13 @@ async function compressUncompressedStreams(pdfDoc: PDFDocument): Promise<void> {
   }
 }
 
-function collectImageCandidates(pdfDoc: PDFDocument): {
+export function collectImageCandidates(pdfDoc: PDFDocument): {
   candidates: ImageCandidate[];
   totalImagesBytes: number;
 } {
   const candidates: ImageCandidate[] = [];
   const seen = new Set<string>();
+  const maskRefs = collectMaskRefs(pdfDoc);
   let totalImagesBytes = 0;
 
   for (const [ref, obj] of pdfDoc.context.enumerateIndirectObjects()) {
@@ -597,6 +633,7 @@ function collectImageCandidates(pdfDoc: PDFDocument): {
     const isMask = dict.lookup(PDFName.of('ImageMask'));
     if (isMask && isMask.toString() === 'true') continue;
     if (dict.has(PDFName.of('Mask'))) continue;
+    if (maskRefs.has(key)) continue;
 
     const widthObj = dict.lookup(PDFName.of('Width'));
     const heightObj = dict.lookup(PDFName.of('Height'));
@@ -619,6 +656,9 @@ function collectImageCandidates(pdfDoc: PDFDocument): {
     const channels = resolveColorChannels(dict);
     if (!channels) continue;
 
+    const decode = readDecode(dict, channels);
+    if (decode === 'unsupported') continue;
+
     // Preserve SMask reference when compressing large RGBA photos (avoids black boxes!)
     const smaskObj = dict.get(PDFName.of('SMask'));
     const smaskRef = smaskObj instanceof PDFRef ? smaskObj : null;
@@ -640,12 +680,47 @@ function collectImageCandidates(pdfDoc: PDFDocument): {
       filterName,
       channels,
       predictor,
+      decode,
       smaskRef,
       isFullPageScan,
     });
   }
 
   return { candidates, totalImagesBytes };
+}
+
+/**
+ * Swaps an image's pixels for a recompressed RGB JPEG while keeping every other
+ * attribute (soft mask, optional-content layer, ...) from the original.
+ */
+export function replaceImageWithJpeg(
+  pdfDoc: PDFDocument,
+  candidate: Pick<ImageCandidate, 'ref' | 'decode'>,
+  jpeg: Uint8Array,
+  width: number,
+  height: number,
+): boolean {
+  const ref = PDFRef.of(candidate.ref.objectNumber, candidate.ref.generationNumber);
+  const original = pdfDoc.context.lookup(ref);
+  if (!(original instanceof PDFRawStream)) return false;
+
+  const dict = original.dict.clone(pdfDoc.context);
+  dict.delete(PDFName.of('DecodeParms'));
+  dict.delete(PDFName.of('Metadata'));
+  dict.set(PDFName.of('Width'), PDFNumber.of(width));
+  dict.set(PDFName.of('Height'), PDFNumber.of(height));
+  dict.set(PDFName.of('ColorSpace'), PDFName.of('DeviceRGB'));
+  dict.set(PDFName.of('BitsPerComponent'), PDFNumber.of(8));
+  dict.set(PDFName.of('Filter'), PDFName.of('DCTDecode'));
+  dict.set(PDFName.of('Length'), PDFNumber.of(jpeg.length));
+  if (candidate.decode) {
+    const [min, max] = candidate.decode;
+    dict.set(PDFName.of('Decode'), pdfDoc.context.obj([min, max, min, max, min, max]));
+  } else {
+    dict.delete(PDFName.of('Decode'));
+  }
+  pdfDoc.context.assign(ref, PDFRawStream.of(dict, jpeg));
+  return true;
 }
 
 async function inflateBytes(compressed: Uint8Array): Promise<Uint8Array | null> {
@@ -668,8 +743,9 @@ async function decodeCandidateToCanvas(
   const { width, height, rawBytes, filterName, channels, predictor } = candidate;
 
   if (filterName === '/DCTDecode') {
+    const jpeg = stripJpegExif(rawBytes);
     const blob = new Blob([
-      rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength) as ArrayBuffer,
+      jpeg.buffer.slice(jpeg.byteOffset, jpeg.byteOffset + jpeg.byteLength) as ArrayBuffer,
     ], { type: 'image/jpeg' });
     const url = URL.createObjectURL(blob);
     try {
@@ -870,22 +946,9 @@ export async function optimizePdfPreservingText(
 
           if (newJpeg.length >= candidate.rawBytes.length) continue;
 
-          const targetRef = PDFRef.of(candidate.ref.objectNumber, candidate.ref.generationNumber);
-          const newDict = workDoc.context.obj({
-            Type: PDFName.of('XObject'),
-            Subtype: PDFName.of('Image'),
-            Width: PDFNumber.of(nextW),
-            Height: PDFNumber.of(nextH),
-            ColorSpace: PDFName.of('DeviceRGB'),
-            BitsPerComponent: PDFNumber.of(8),
-            Filter: PDFName.of('DCTDecode'),
-            Length: PDFNumber.of(newJpeg.length),
-          });
-          if (candidate.smaskRef) {
-            newDict.set(PDFName.of('SMask'), candidate.smaskRef);
+          if (replaceImageWithJpeg(workDoc, candidate, newJpeg, nextW, nextH)) {
+            optimizedCount += 1;
           }
-          workDoc.context.assign(targetRef, PDFRawStream.of(newDict, newJpeg));
-          optimizedCount += 1;
         }
 
         const saved = await workDoc.save({ useObjectStreams: true });

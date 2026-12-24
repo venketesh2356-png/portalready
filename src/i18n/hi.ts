@@ -58,7 +58,7 @@ export const hi: Dictionary = {
   'Custom Dimensions & KB': 'अपना साइज़ और KB',
   Hide: 'छिपाएँ',
   Change: 'बदलें',
-  'Search UPSC, SSC, PAN, US Visa, 200 KB, PDF...': 'खोजें: UPSC, SSC, PAN, US Visa, 200 KB, PDF...',
+  'Search UPSC, PAN, Visa...': 'खोजें: UPSC, PAN, Visa...',
   'Search portal presets': 'पोर्टल खोजें',
   'Clear search': 'खोज मिटाएँ',
   'All ({})': 'सभी ({1})',
@@ -183,8 +183,8 @@ export const hi: Dictionary = {
     '1 MB सीमा वाले पोर्टल के लिए। DigiLocker खुद 10 MB तक लेता है।',
   'US Visa / DV Lottery': 'US वीज़ा / DV लॉटरी',
   'US Visa': 'US वीज़ा',
-  'Square 1:1 photo for DS-160 & Diversity Visa (600–1200 px allowed).':
-    'DS-160 और Diversity Visa के लिए चौकोर फोटो (600–1200 px मान्य)।',
+  'Square 600×600 px photo that suits both DS-160 and the Diversity Visa.':
+    '600×600 px की चौकोर फोटो, जो DS-160 और Diversity Visa दोनों के लिए सही है।',
   'Head height 50–69% of the photo, plain white or off-white background, no eyeglasses.':
     'सिर की ऊँचाई फोटो की 50–69%, सादा सफेद या ऑफ-व्हाइट बैकग्राउंड, बिना चश्मे के।',
   'Schengen Visa Photo': 'शेंगेन वीज़ा फोटो',
@@ -199,12 +199,18 @@ export const hi: Dictionary = {
     'GOV.UK के कम से कम 600×750 px और 50 KB–10 MB के नियम के अनुसार।',
   'GOV.UK crops the photo for you, so leave your head, shoulders and upper body in view. It must be taken in the last month, with no filters or edits.':
     'GOV.UK फोटो खुद क्रॉप करता है, इसलिए सिर, कंधे और शरीर का ऊपरी हिस्सा दिखने दें। फोटो पिछले एक महीने की हो, बिना फिल्टर या एडिट के।',
+  'OCI Card Photo': 'OCI कार्ड फोटो',
+  'OCI Photo': 'OCI फोटो',
+  'Square photo on a plain light background that is not white. Face fills about 80%.':
+    'सादे हल्के रंग के बैकग्राउंड पर चौकोर फोटो, सफेद नहीं। चेहरा करीब 80% हिस्सा भरे।',
+  'The OCI website rejects photos on a white background. This tool does not change the background, so take the photo against a plain light colour. Sizes from 200×200 to 900×900 px are accepted.':
+    'OCI वेबसाइट सफेद बैकग्राउंड वाली फोटो नहीं लेती। यह टूल बैकग्राउंड नहीं बदलता, इसलिए फोटो सादे हल्के रंग के सामने खींचें। 200×200 से 900×900 px तक की फोटो मान्य है।',
   'Standard 2×2 inch Photo': '2×2 इंच फोटो',
   '2×2 inch': '2×2 इंच',
-  '51×51 mm square at 300 DPI, for OCI cards, US prints and other portals.':
-    '300 DPI पर 51×51 mm की चौकोर फोटो: OCI कार्ड, US प्रिंट और दूसरे पोर्टल के लिए।',
-  'The OCI website accepts square photos from 200×200 to 900×900 px, up to 200 KB.':
-    'OCI वेबसाइट 200×200 से 900×900 px तक की चौकोर फोटो लेती है, 200 KB तक।',
+  '51×51 mm square at 300 DPI, for US prints and other portals.':
+    '300 DPI पर 51×51 mm की चौकोर फोटो: US प्रिंट और दूसरे पोर्टल के लिए।',
+  'The head size guide follows US rules, and the 200 KB limit is our choice. For an OCI card, use the OCI preset instead.':
+    'सिर के आकार की गाइड US नियमों के अनुसार है, और 200 KB की सीमा हमारी चुनी हुई है। OCI कार्ड के लिए OCI वाला विकल्प चुनें।',
   'Exam / EPFO': 'परीक्षा / EPFO',
   'Govt portals': 'सरकारी पोर्टल',
 

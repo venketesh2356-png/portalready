@@ -73,7 +73,7 @@ export function PresetPicker({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 sm:hidden"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 sm:hidden"
           aria-expanded={expanded}
         >
           {expanded ? (
@@ -104,16 +104,16 @@ export function PresetPicker({
                 setActiveCategory('all');
               }
             }}
-            placeholder={tr('Search UPSC, SSC, PAN, US Visa, 200 KB, PDF...')}
+            placeholder={tr('Search UPSC, PAN, Visa...')}
             aria-label={tr('Search portal presets')}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className={`w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${query ? 'pr-9' : 'pr-2'}`}
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label={tr('Clear search')}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              className="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-2.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -126,7 +126,7 @@ export function PresetPicker({
             type="button"
             onClick={() => setActiveCategory('all')}
             className={[
-              'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+              'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9',
               activeCategory === 'all'
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
@@ -140,7 +140,7 @@ export function PresetPicker({
               type="button"
               onClick={() => setActiveCategory(cat.id)}
               className={[
-                'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9',
                 activeCategory === cat.id
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200',

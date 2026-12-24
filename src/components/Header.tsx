@@ -49,12 +49,12 @@ export function Header() {
             </div>
           </div>
 
-          <div className="relative flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               lang={language === 'hi' ? 'en' : 'hi'}
               onClick={handleLanguageClick}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 max-sm:min-h-9"
             >
               <Languages className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{language === 'hi' ? 'English' : 'हिन्दी'}</span>
@@ -81,56 +81,56 @@ export function Header() {
               <button
                 type="button"
                 onClick={handleInstallClick}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-100"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-100 max-sm:min-h-9"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{tr('Install App')}</span>
               </button>
             )}
-
-            {showIosTip && isIosSafari && (
-              <div
-                role="dialog"
-                aria-label={tr('Install PortalReady on iOS')}
-                className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-lg sm:absolute sm:top-full sm:right-0 sm:z-40 sm:mt-2 sm:w-72"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-slate-900">{tr('Install on iPhone / iPad')}</p>
-                  <button
-                    type="button"
-                    aria-label={tr('Close install instructions')}
-                    onClick={() => setShowIosTip(false)}
-                    className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <ol className="mt-2 space-y-2 leading-snug text-slate-600">
-                  <li className="flex items-start gap-2">
-                    <Share className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
-                    <span>
-                      <Rich
-                        text={tr(
-                          'Tap **Share**. If you cannot see it, first open the menu button next to the web address.',
-                        )}
-                      />
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <SquarePlus className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
-                    <span>
-                      <Rich
-                        text={tr(
-                          'Tap **Add to Home Screen**. If it is not in the list, tap **View More** or scroll down.',
-                        )}
-                      />
-                    </span>
-                  </li>
-                </ol>
-              </div>
-            )}
           </div>
         </div>
+
+        {showIosTip && isIosSafari && (
+          <div
+            role="dialog"
+            aria-label={tr('Install PortalReady on iOS')}
+            className="mt-3 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-sm sm:ml-auto sm:max-w-sm"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold text-slate-900">{tr('Install on iPhone / iPad')}</p>
+              <button
+                type="button"
+                aria-label={tr('Close install instructions')}
+                onClick={() => setShowIosTip(false)}
+                className="-m-2 rounded-md p-2.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <ol className="mt-2 space-y-2 leading-snug text-slate-600">
+              <li className="flex items-start gap-2">
+                <Share className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+                <span>
+                  <Rich
+                    text={tr(
+                      'Tap **Share**. If you cannot see it, first open the menu button next to the web address.',
+                    )}
+                  />
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <SquarePlus className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+                <span>
+                  <Rich
+                    text={tr(
+                      'Tap **Add to Home Screen**. If it is not in the list, tap **View More** or scroll down.',
+                    )}
+                  />
+                </span>
+              </li>
+            </ol>
+          </div>
+        )}
       </div>
     </header>
   );

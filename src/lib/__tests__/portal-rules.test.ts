@@ -24,6 +24,7 @@ describe('preset limits match the official notices', () => {
     ['passport-seva-photo', 630, 810, null, 200],
     ['us-visa-photo', 600, 600, null, 240],
     ['oci-photo', 600, 600, null, 200],
+    ['oci-signature', 600, 200, null, 200],
     ['standard-2x2', 600, 600, null, 200],
   ])('%s', (id, width, height, minKB, maxKB) => {
     expect(resolvePresetImageSpec(image(id))).toMatchObject({
@@ -42,7 +43,10 @@ describe('preset limits match the official notices', () => {
     const oci = image('oci-photo');
     expect(oci.note).toContain('rejects photos on a white background');
     expect(getFaceGuide(oci)).toMatchObject({ min: 0.75, max: 0.85, isGeneral: false });
-    expect(PORTAL_PRESETS.filter((p) => p.tags.includes('oci')).map((p) => p.id)).toEqual(['oci-photo']);
+    expect(PORTAL_PRESETS.filter((p) => p.tags.includes('oci')).map((p) => p.id)).toEqual([
+      'oci-photo',
+      'oci-signature',
+    ]);
   });
 
   it('uses PAN limits that both Protean forms accept', () => {

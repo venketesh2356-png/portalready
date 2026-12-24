@@ -73,6 +73,10 @@ const SOURCES = {
     label: 'OCI website FAQ',
     url: 'https://ociservices.gov.in/onlineOCI/faq',
   },
+  ociSignature: {
+    label: 'High Commission of India OCI guide',
+    url: 'https://www.hciwellington.gov.in/page/new-fresh-oci-card/',
+  },
 } satisfies Record<string, PresetSource>;
 
 export const PORTAL_PRESETS: PortalPreset[] = [
@@ -549,6 +553,28 @@ export const PORTAL_PRESETS: PortalPreset[] = [
     filenameSlug: 'oci-photo',
     source: SOURCES.oci,
     faceGuide: { min: 0.75, max: 0.85 },
+  },
+  {
+    id: 'oci-signature',
+    label: 'OCI Card Signature',
+    shortLabel: 'OCI Sign',
+    category: 'global-visa',
+    kind: 'image',
+    role: 'signature',
+    width: 600,
+    height: 200,
+    unit: 'px',
+    dpi: 300,
+    maxKB: 200,
+    format: 'jpeg',
+    defaultSignatureCleanup: true,
+    embedDpiHeader: true,
+    specBadge: '600×200 px • ≤ 200 KB • JPG',
+    tags: ['oci', 'overseas', 'citizen', 'india', 'card', 'signature', 'sign', 'thumb'],
+    description: 'Wide 3:1 signature. For a child who cannot sign, use a left thumb impression.',
+    note: 'Indian missions accept 3:1 signatures from 360×120 to 900×300 px, up to 200 KB. The signature box must not be left empty.',
+    filenameSlug: 'oci-signature',
+    source: SOURCES.ociSignature,
   },
   {
     id: 'standard-2x2',

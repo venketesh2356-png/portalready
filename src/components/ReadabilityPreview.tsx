@@ -17,7 +17,7 @@ export function ReadabilityPreview({ pageUrl, zoomUrl }: ReadabilityPreviewProps
 
   const buttonClass = (active: boolean) =>
     [
-      'inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 transition-colors max-sm:min-h-9 max-sm:px-3',
+      'inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 transition-colors max-sm:min-h-9 pointer-coarse:min-h-9 max-sm:px-3 pointer-coarse:px-3',
       active ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600',
     ].join(' ');
 

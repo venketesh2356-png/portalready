@@ -249,7 +249,7 @@ export function ImagesToPdfTab() {
             <button
               type="button"
               onClick={clearAll}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-rose-700 hover:bg-rose-50 max-sm:min-h-9"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-rose-700 hover:bg-rose-50 max-sm:min-h-9 pointer-coarse:min-h-9"
             >
               {tr('Clear All')}
             </button>

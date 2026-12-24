@@ -525,7 +525,7 @@ export function PhotoSignatureTab({
               <button
                 type="button"
                 onClick={handleResetFile}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 max-sm:min-h-9 pointer-coarse:min-h-9"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 {tr('Change Image')}
@@ -584,7 +584,7 @@ export function PhotoSignatureTab({
                   type="button"
                   aria-label={tr('Zoom out')}
                   onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.15) * 100) / 100))}
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50"
+                  className="flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50 max-sm:h-9 max-sm:w-9 pointer-coarse:h-9 pointer-coarse:w-9"
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
@@ -602,7 +602,7 @@ export function PhotoSignatureTab({
                   type="button"
                   aria-label={tr('Zoom in')}
                   onClick={() => setZoom((z) => Math.min(5, Math.round((z + 0.15) * 100) / 100))}
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50"
+                  className="flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50 max-sm:h-9 max-sm:w-9 pointer-coarse:h-9 pointer-coarse:w-9"
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>

@@ -449,7 +449,7 @@ export function BatchResizeTab({
             <button
               type="button"
               onClick={handleClearAll}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-rose-700 hover:bg-rose-50 max-sm:min-h-9"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-rose-700 hover:bg-rose-50 max-sm:min-h-9 pointer-coarse:min-h-9"
             >
               {tr('Clear All')}
             </button>
@@ -646,7 +646,7 @@ export function BatchResizeTab({
                         type="button"
                         disabled={isStale}
                         onClick={() => triggerBlobDownload(item.result!.blob, item.outputFilename)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 pointer-coarse:min-h-9"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         {tr('Download')}
@@ -657,7 +657,7 @@ export function BatchResizeTab({
                       aria-label={tr(`Remove ${item.originalName}`)}
                       disabled={isProcessing}
                       onClick={() => handleRemove(item.id)}
-                      className="flex items-center justify-center rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 max-sm:h-9 max-sm:w-9 hover:bg-rose-50 disabled:opacity-40"
+                      className="flex items-center justify-center rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 max-sm:h-9 pointer-coarse:h-9 max-sm:w-9 pointer-coarse:w-9 hover:bg-rose-50 disabled:opacity-40"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

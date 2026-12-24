@@ -87,6 +87,7 @@ export const hi: Dictionary = {
   'Czech Foreign Ministry photo rules': 'चेक विदेश मंत्रालय के फोटो नियम',
   'GOV.UK digital photo rules': 'GOV.UK के डिजिटल फोटो नियम',
   'OCI website FAQ': 'OCI वेबसाइट के सवाल-जवाब',
+  'High Commission of India OCI guide': 'भारतीय उच्चायोग की OCI गाइड',
 
   // Presets
   'UPSC Photograph': 'UPSC फोटो',
@@ -205,6 +206,12 @@ export const hi: Dictionary = {
     'सादे हल्के रंग के बैकग्राउंड पर चौकोर फोटो, सफेद नहीं। चेहरा करीब 80% हिस्सा भरे।',
   'The OCI website rejects photos on a white background. This tool does not change the background, so take the photo against a plain light colour. Sizes from 200×200 to 900×900 px are accepted.':
     'OCI वेबसाइट सफेद बैकग्राउंड वाली फोटो नहीं लेती। यह टूल बैकग्राउंड नहीं बदलता, इसलिए फोटो सादे हल्के रंग के सामने खींचें। 200×200 से 900×900 px तक की फोटो मान्य है।',
+  'OCI Card Signature': 'OCI कार्ड हस्ताक्षर',
+  'OCI Sign': 'OCI हस्ताक्षर',
+  'Wide 3:1 signature. For a child who cannot sign, use a left thumb impression.':
+    '3:1 का चौड़ा हस्ताक्षर। जो बच्चा हस्ताक्षर नहीं कर सकता, उसके बाएँ अँगूठे का निशान लगाएँ।',
+  'Indian missions accept 3:1 signatures from 360×120 to 900×300 px, up to 200 KB. The signature box must not be left empty.':
+    'भारतीय दूतावास 360×120 से 900×300 px तक के 3:1 हस्ताक्षर लेते हैं, 200 KB तक। हस्ताक्षर की जगह खाली न छोड़ें।',
   'Standard 2×2 inch Photo': '2×2 इंच फोटो',
   '2×2 inch': '2×2 इंच',
   '51×51 mm square at 300 DPI, for US prints and other portals.':

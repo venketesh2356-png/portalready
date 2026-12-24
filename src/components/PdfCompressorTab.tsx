@@ -568,7 +568,7 @@ export function PdfCompressorTab({
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 max-sm:min-h-9 pointer-coarse:min-h-9"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               {tr('Change PDF')}

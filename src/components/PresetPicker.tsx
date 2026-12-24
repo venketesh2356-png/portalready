@@ -126,7 +126,7 @@ export function PresetPicker({
             type="button"
             onClick={() => setActiveCategory('all')}
             className={[
-              'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9',
+              'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9 pointer-coarse:min-h-9',
               activeCategory === 'all'
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
@@ -140,7 +140,7 @@ export function PresetPicker({
               type="button"
               onClick={() => setActiveCategory(cat.id)}
               className={[
-                'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9',
+                'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9 pointer-coarse:min-h-9',
                 activeCategory === cat.id
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200',

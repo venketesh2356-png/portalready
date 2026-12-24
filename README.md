@@ -35,7 +35,17 @@ npm run dev
 
 ## Put it online
 
-`netlify.toml` holds the build command, security headers and redirects for Netlify. Deploy the project source, not only `dist/`, because those settings are not in `dist/`. On another host, copy the headers and redirects across. Missing files under `/assets/` must return a real 404, or offline mode can save a web page in place of an engine.
+> **Anything pushed to `main` goes live automatically.** Netlify is linked to this repository. It builds every push to `main` and publishes it to https://portalready.netlify.app, including edits saved to `main` on the GitHub website.
+
+Netlify checks that the app builds, but it does not run the tests. Before you push to `main`:
+
+1. Make the change on another branch.
+2. Run `npm test` and `npm run build`.
+3. Try the result with `npm run preview`.
+
+If a build fails, the current site stays up. To undo an update, open the project's Deploys page on Netlify, choose an earlier version and click **Publish deploy**. Then fix or revert the change on `main`, or the next push will bring it back.
+
+`netlify.toml` holds the build command, security headers and redirects. To use another host, copy the headers and redirects across. Missing files under `/assets/` must return a real 404, or offline mode can save a web page in place of an engine.
 
 If you change the app and put it online, the AGPL requires you to offer visitors your version's source code. Set `sourceCodeUrl` in `src/config/brand.ts` to your own repository.
 

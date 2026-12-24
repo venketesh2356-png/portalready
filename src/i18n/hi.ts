@@ -72,6 +72,8 @@ export const hi: Dictionary = {
   'PDF Tool': 'PDF टूल',
   'No matching presets for “{}”. Try this instead:': '“{1}” के लिए कुछ नहीं मिला। इसे आज़माएँ:',
   'Checked on {}:': '{1} को जाँचा गया:',
+  'Checked only through search results on {}, so please compare it with:':
+    '{1} को सिर्फ खोज के नतीजों से जाँचा गया, इसलिए कृपया यहाँ मिलाएँ:',
 
   // Preset sources
   'UPSC photo and signature instructions': 'UPSC के फोटो और हस्ताक्षर निर्देश',
@@ -328,6 +330,16 @@ export const hi: Dictionary = {
   REVIEW: 'जाँच लें',
   ADJUST: 'बदलाव करें',
   READY: 'तैयार',
+  'Save to Photos or share': 'Photos में सेव या शेयर करें',
+  Share: 'शेयर करें',
+  'Right size, but it will look blurry': 'साइज़ सही है, पर फोटो धुंधली दिखेगी',
+  'Only {} px of your picture is used, stretched to {} px. Zoom out, or choose a larger, clearer picture.':
+    'आपकी तस्वीर का सिर्फ {1} px हिस्सा इस्तेमाल हो रहा है, जिसे {2} px तक खींचा गया है। ज़ूम कम करें या बड़ी और साफ तस्वीर चुनें।',
+  'Only {} px of your picture is used, stretched to {} px. Choose a larger, clearer picture.':
+    'आपकी तस्वीर का सिर्फ {1} px हिस्सा इस्तेमाल हो रहा है, जिसे {2} px तक खींचा गया है। बड़ी और साफ तस्वीर चुनें।',
+  'The original is too small, so this will look blurry.': 'मूल फोटो बहुत छोटी है, इसलिए यह धुंधली दिखेगी।',
+  '{} blurry': '{1} धुंधली',
+  '(still in the ZIP)': '(ZIP में शामिल)',
   'Download {}': '{1} डाउनलोड करें',
   'Exact output: {} ({}) — 1 KB = 1,024 B shown; limits verified strictly.':
     'सही साइज़: {1} ({2}) — यहाँ 1 KB = 1,024 B है; सीमा सख्ती से जाँची गई है।',
@@ -606,19 +618,19 @@ export const hi: Dictionary = {
   'Frequently Asked Questions': 'अक्सर पूछे जाने वाले सवाल',
   'Are my photos, signatures, or PDFs uploaded to any server?':
     'क्या मेरी फोटो, हस्ताक्षर या PDF किसी सर्वर पर अपलोड होती हैं?',
-  'No. {} has zero backend and zero upload APIs. Cropping, signature cleanup, PDF rendering (pdfjs-dist), and PDF assembly (pdf-lib) all run locally in your browser memory. You can even disconnect from the internet after the page loads and keep using it. Two extras, Deep Compress and iPhone HEIC photos, need a connection the first time you use them and are then saved on your device.':
-    'नहीं। {1} में फाइल अपलोड करने की कोई व्यवस्था ही नहीं है। क्रॉप, हस्ताक्षर साफ करना और PDF का सारा काम आपके ब्राउज़र में ही होता है। पेज खुलने के बाद आप इंटरनेट बंद करके भी इसे चला सकते हैं। सिर्फ Deep Compress और iPhone की HEIC फोटो के लिए पहली बार इंटरनेट चाहिए; उसके बाद वे आपके डिवाइस पर सेव रहते हैं।',
-  'How does the exact KB compressor stay sharp under tight limits?':
+  'No. {} does all the work on your own phone or computer, and your files never leave it. Once the page has opened, you can even turn off the internet and keep using it. Only Deep Compress and iPhone HEIC photos need the internet the first time. After that they are saved on your device.':
+    'नहीं। {1} सारा काम आपके अपने फोन या कंप्यूटर पर करता है और आपकी फाइलें उससे बाहर नहीं जातीं। पेज खुलने के बाद आप इंटरनेट बंद करके भी इसे चला सकते हैं। सिर्फ Deep Compress और iPhone की HEIC फोटो के लिए पहली बार इंटरनेट चाहिए। उसके बाद वे आपके डिवाइस पर सेव रहते हैं।',
+  'How does my photo stay clear under a small KB limit?':
     'कम KB में भी फोटो साफ कैसे रहती है?',
-  'Instead of guessing one fixed quality level, we run a binary search across JPEG quality (0.05 to 0.99) checking the exact encoded byte length — including embedded DPI headers — to stop just beneath the portal limit for maximum sharpness.':
-    'हम एक तय क्वालिटी नहीं चुनते। अलग-अलग JPEG क्वालिटी पर फाइल का सही साइज़ नापकर वह सबसे अच्छी क्वालिटी चुनते हैं जो पोर्टल की सीमा से ठीक नीचे रहे।',
+  'It tries many quality levels, measures the real size of each file, and keeps the clearest one that fits under the portal limit. If your original photo is too small or already blurry, no tool can make it sharp again, so start with a clear photo.':
+    'यह कई क्वालिटी आज़माता है, हर फाइल का असली साइज़ नापता है और पोर्टल की सीमा में आने वाली सबसे साफ फाइल रखता है। अगर मूल फोटो बहुत छोटी या पहले से धुंधली है, तो कोई भी टूल उसे साफ नहीं कर सकता, इसलिए साफ फोटो से शुरू करें।',
   'Why does a small signature sometimes say "safely padded"?': 'छोटे हस्ताक्षर में KB क्यों जोड़े जाते हैं?',
-  'Certain exam portals enforce a minimum KB floor (for example, 10–20 KB for a tiny 140×60 px signature). Even at 99% quality a clean white signature can be smaller than 10 KB. We optionally add standard JPEG COM (0xFFFE) comment bytes ignored visually by every decoder so portals do not reject it for being under-size.':
-    'कुछ पोर्टल कम से कम KB भी माँगते हैं (जैसे 140×60 px के हस्ताक्षर के लिए 10–20 KB)। साफ सफेद हस्ताक्षर 99% क्वालिटी पर भी 10 KB से छोटा हो सकता है। तब हम फाइल में सामान्य JPEG डेटा जोड़ते हैं, जो दिखता नहीं, ताकि पोर्टल उसे छोटा कहकर रद्द न करे।',
-  'How does PDF compression keep text sharp while shrinking file size?':
-    'PDF छोटी होने पर भी अक्षर साफ कैसे रहते हैं?',
-  'PortalReady offers three 100% local modes. Fast Smart Mode keeps digital vector text untouched (∞ DPI), strips dead metadata, deduplicates repeated images/fonts/CMaps, and shrinks heavy embedded images. Deep Compress runs Ghostscript (WebAssembly) inside a local Web Worker to subset embedded fonts (including multilingual English/Hindi documents) and rebuild compact PDF 1.5 object streams — matching desktop/cloud compressors with zero uploads (~12 MB engine downloaded once and saved for offline use). Force Smaller (Raster) renders pages through an adaptive DPI ladder (180 → 150 → 120 → 96 → 72 DPI) when strict KB caps cannot be met otherwise.':
-    'PortalReady में तीन तरीके हैं और तीनों आपके डिवाइस पर ही चलते हैं। Fast Smart Mode डिजिटल अक्षरों को नहीं छूता, फालतू जानकारी हटाता है और भारी इमेज छोटी करता है। Deep Compress, Ghostscript से फॉन्ट घटाकर (हिंदी/अंग्रेज़ी दस्तावेज़ भी) PDF दोबारा बनाता है; इसका ~12 MB का इंजन एक बार डाउनलोड होकर ऑफलाइन के लिए सेव रहता है। Force Smaller हर पेज को फोटो में बदलता है (180 से 72 DPI तक), जब सख्त KB सीमा किसी और तरीके से पूरी न हो।',
+  'Some portals reject files that are too small, for example a signature under 10 KB. A clean signature can be smaller than that even at the best quality. The app then adds a little hidden data to the file to reach the minimum. Your signature looks exactly the same.':
+    'कुछ पोर्टल बहुत छोटी फाइल नहीं लेते, जैसे 10 KB से कम का हस्ताक्षर। साफ हस्ताक्षर सबसे अच्छी क्वालिटी पर भी इससे छोटा हो सकता है। तब ऐप फाइल में थोड़ा छिपा डेटा जोड़कर उसे कम से कम साइज़ तक लाता है। हस्ताक्षर बिल्कुल वैसा ही दिखता है।',
+  'Which PDF mode should I choose?':
+    'मुझे PDF का कौन सा तरीका चुनना चाहिए?',
+  'There are three ways to make a PDF smaller. Fast Smart Mode shrinks the pictures and leaves the text alone, so try it first. Deep Compress works harder and also shrinks the fonts. It downloads about 12 MB the first time. Force Smaller turns every page into a picture. It can reach very small sizes, but small text may look blurry and you can no longer search or copy it.':
+    'PDF छोटी करने के तीन तरीके हैं। Fast Smart Mode तस्वीरें छोटी करता है और अक्षरों को नहीं छूता, इसलिए पहले इसे आज़माएँ। Deep Compress ज़्यादा मेहनत करता है और फॉन्ट भी घटाता है। पहली बार यह करीब 12 MB डाउनलोड करता है। Force Smaller हर पेज को तस्वीर में बदल देता है। इससे साइज़ बहुत कम हो सकता है, पर छोटे अक्षर धुंधले दिख सकते हैं और उन्हें खोजा या कॉपी नहीं किया जा सकता।',
   'What happens to a digitally signed PDF, such as one from DigiLocker?':
     'DigiLocker जैसी डिजिटल हस्ताक्षर वाली PDF का क्या होता है?',
   'Any change to a signed PDF, including making it smaller, breaks its digital signature. The page looks the same, but it can no longer be verified as genuine. PortalReady warns you when it finds a signature. If the portal checks signatures, upload the original file.':
@@ -628,18 +640,24 @@ export const hi: Dictionary = {
   'Deep Compress uses Ghostscript, copyright Artifex Software, Inc., compiled to WebAssembly by the wghostscript project. Both are free software under the GNU Affero General Public License (AGPL), version 3 or later, and are included unmodified and without warranty. The engine runs only inside your browser. The licence texts and links to its source code are in the open-source licences file.{}':
     'Deep Compress में Ghostscript है (कॉपीराइट Artifex Software, Inc.), जिसे wghostscript प्रोजेक्ट ने WebAssembly में बदला है। दोनों GNU Affero General Public License (AGPL) संस्करण 3 या बाद के तहत मुफ्त सॉफ्टवेयर हैं, और यहाँ बिना बदलाव और बिना वारंटी के शामिल हैं। इंजन सिर्फ आपके ब्राउज़र में चलता है। लाइसेंस और सोर्स कोड के लिंक ओपन-सोर्स लाइसेंस फाइल में हैं। PortalReady का सोर्स कोड भी इसी लाइसेंस पर सबके लिए उपलब्ध है।',
   '{} source code': '{1} का सोर्स कोड',
-  'Why are some presets labeled with 200 / 300 / 600 DPI?': 'कुछ साइज़ के साथ 200 / 300 / 600 DPI क्यों लिखा है?',
-  'Portals such as PAN NSDL and UTIITSL inspect the JPEG JFIF DPI density header inside the uploaded file. We write the matching DPI metadata directly into the output JPEG bytes before verifying the final file size.':
-    'PAN NSDL और UTIITSL जैसे पोर्टल फाइल के अंदर लिखा DPI जाँच सकते हैं। हम फाइल का साइज़ जाँचने से पहले सही DPI उसमें लिख देते हैं।',
-  'Does adding a Name & Date stamp change my photo dimensions?':
+  'What does 200, 300 or 600 DPI mean?':
+    '200, 300 या 600 DPI का क्या मतलब है?',
+  'DPI is a number saved inside the photo file that says how large it should print. Some portals, such as the PAN card sites, ask for a certain DPI. The app writes the right number into your file for you.':
+    'DPI फोटो फाइल के अंदर लिखा एक नंबर है, जो बताता है कि फोटो कितनी बड़ी छपेगी। PAN कार्ड की साइट जैसे कुछ पोर्टल एक तय DPI माँगते हैं। ऐप सही नंबर आपकी फाइल में अपने आप लिख देता है।',
+  'Does adding my name and date change the photo size?':
     'क्या नाम और तारीख जोड़ने से फोटो का साइज़ बदलता है?',
-  'No. When "Add Name & Date Stamp" is enabled, the cropper automatically adjusts to the upper photo area and draws the white bold Name & DOP strip inside the exact preset width × height pixels with zero squashing.':
-    'नहीं। “नाम और तारीख जोड़ें” चालू करने पर फोटो ऊपर के हिस्से में आ जाती है और नाम-तारीख की सफेद पट्टी उसी तय साइज़ के अंदर बनती है। फोटो दबती या खिंचती नहीं।',
-  'Can I upload iPhone HEIC photos directly?': 'क्या मैं iPhone की HEIC फोटो सीधे चुन सकता/सकती हूँ?',
-  'Yes. HEIC and HEIF files are detected automatically and decoded locally inside your browser using a lazy-loaded WebAssembly decoder (heic-to/csp) — non-iPhone users download zero extra bytes.':
-    'हाँ। HEIC और HEIF फाइलें अपने आप पहचानी जाती हैं और आपके ब्राउज़र में ही बदलती हैं। इसका टूल सिर्फ ज़रूरत पड़ने पर डाउनलोड होता है।',
-  'Should I verify requirements against the official portal notification?':
-    'क्या मुझे नियम आधिकारिक नोटिफिकेशन से मिलाने चाहिए?',
-  'Yes. Exam boards, banks, passport offices, and embassies occasionally update photo rules (such as live webcam capture, printed name/date bars, or tighter KB caps). Always confirm against your latest official notice before final submission.':
-    'हाँ। परीक्षा बोर्ड, बैंक, पासपोर्ट कार्यालय और दूतावास समय-समय पर फोटो के नियम बदलते हैं (जैसे लाइव फोटो, नाम/तारीख की पट्टी या कम KB)। जमा करने से पहले ताज़ा आधिकारिक नोटिस ज़रूर देखें।',
+  'No. The photo keeps the exact size the portal asks for. Your picture moves into the upper part, and your name and date go on a white strip below it. Nothing is squashed or stretched.':
+    'नहीं। फोटो का साइज़ वही रहता है जो पोर्टल माँगता है। आपकी तस्वीर ऊपर के हिस्से में आ जाती है और नीचे सफेद पट्टी पर नाम और तारीख आते हैं। कुछ भी दबता या खिंचता नहीं।',
+  'Can I use iPhone HEIC photos?':
+    'क्या iPhone की HEIC फोटो चलेगी?',
+  'Yes. Choose the photo as it is, and the app changes it to JPG on your device. The first time, it needs the internet to download the converter.':
+    'हाँ। फोटो जैसी है वैसी ही चुनें, ऐप उसे आपके डिवाइस पर ही JPG में बदल देता है। पहली बार इसका टूल डाउनलोड करने के लिए इंटरनेट चाहिए।',
+  'Where does my file go on an iPhone?':
+    'iPhone पर मेरी फाइल कहाँ जाती है?',
+  'Download saves it in the Files app, usually in the Downloads folder. To keep a photo in the Photos app instead, tap Save to Photos or share, then Save Image.':
+    'डाउनलोड करने पर फाइल Files ऐप में जाती है, अक्सर Downloads फोल्डर में। फोटो को Photos ऐप में रखने के लिए “Photos में सेव या शेयर करें” दबाएँ, फिर Save Image दबाएँ।',
+  'Should I still check the official rules?':
+    'क्या मुझे आधिकारिक नियम भी देखने चाहिए?',
+  'Yes, always. Exam boards, banks and embassies change their photo rules from time to time. Read the latest official notice before you submit your form.':
+    'हाँ, हमेशा। परीक्षा बोर्ड, बैंक और दूतावास समय-समय पर फोटो के नियम बदलते हैं। फॉर्म जमा करने से पहले ताज़ा आधिकारिक नोटिस ज़रूर पढ़ें।',
 };

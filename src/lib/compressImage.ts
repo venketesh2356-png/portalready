@@ -16,6 +16,14 @@ const MIN_JPEG_QUALITY = 0.05;
 const MAX_JPEG_QUALITY = 0.99;
 const BINARY_SEARCH_STEPS = 14;
 
+/** "Save Image" on an iPhone adds about 250 bytes of its own labels to a JPEG */
+const PHOTOS_APP_BYTES = 320;
+
+/** The size to aim for, so a photo saved to the iPhone's Photos app still fits the limit */
+export function jpegCeiling(maxBytes: number): number {
+  return maxBytes >= 10_000 ? maxBytes - PHOTOS_APP_BYTES : maxBytes;
+}
+
 /**
  * Compresses a rendered canvas to hit the target KB window.
  * - For JPEG: binary searches quality in [0.05, 0.99] accounting for the exact
@@ -54,13 +62,15 @@ export async function compressCanvasToTarget(
     return embedDpiHeader ? setJpegDpi(raw, dpi) : raw;
   };
 
-  // Fast ceiling check: if q = 0.99 already fits <= maxBytes, use maximum sharpness
+  const ceiling = jpegCeiling(maxBytes);
+
+  // Fast ceiling check: if q = 0.99 already fits, use maximum sharpness
   const highBytes = await encodeCandidate(MAX_JPEG_QUALITY);
   let bestBytes: Uint8Array;
   let bestQuality: number;
   let overMax = false;
 
-  if (highBytes.length <= maxBytes) {
+  if (highBytes.length <= ceiling) {
     bestBytes = highBytes;
     bestQuality = MAX_JPEG_QUALITY;
   } else {
@@ -79,7 +89,7 @@ export async function compressCanvasToTarget(
       for (let i = 0; i < BINARY_SEARCH_STEPS; i++) {
         const mid = (lo + hi) / 2;
         const candidate = await encodeCandidate(mid);
-        if (candidate.length <= maxBytes) {
+        if (candidate.length <= ceiling) {
           bestBytes = candidate;
           bestQuality = mid;
           lo = mid;
@@ -87,7 +97,7 @@ export async function compressCanvasToTarget(
           hi = mid;
         }
         // Early stop when we are already within 0.8% of the ceiling
-        if (maxBytes - bestBytes.length <= Math.max(256, maxBytes * 0.008)) {
+        if (ceiling - bestBytes.length <= Math.max(256, ceiling * 0.008)) {
           break;
         }
       }

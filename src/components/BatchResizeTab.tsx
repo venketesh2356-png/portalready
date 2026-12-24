@@ -25,6 +25,7 @@ import {
   resetBatchForRun,
 } from '../lib/batchEngine';
 import { triggerBlobDownload } from '../lib/download';
+import { useCustomSpec } from '../lib/remembered';
 import {
   buildBatchOutputFilename,
   formatKB,
@@ -39,7 +40,6 @@ import {
 import type {
   BatchItemStatus,
   BatchQueueItem,
-  CustomImageSpec,
   PortalPreset,
   ResizeFitStrategy,
 } from '../types/portal';
@@ -57,15 +57,7 @@ export function BatchResizeTab({
   onSelectCustom,
 }: BatchResizeTabProps) {
   const tr = useTr();
-  const [customSpec, setCustomSpec] = useState<CustomImageSpec>({
-    width: 350,
-    height: 450,
-    unit: 'px',
-    dpi: 200,
-    minKB: 20,
-    maxKB: 100,
-    format: 'jpeg',
-  });
+  const [customSpec, setCustomSpec] = useCustomSpec();
 
   const activePreset = useMemo(() => {
     const p = findPresetById(selectedPresetId);
@@ -236,7 +228,7 @@ export function BatchResizeTab({
       await new Promise((r) => window.setTimeout(r, 0));
 
       try {
-        const { result, wasHeicConverted } = await processBatchItem(entry.file, {
+        const { result, wasHeicConverted, looksBlurry } = await processBatchItem(entry.file, {
           spec: resolvedSpec,
           fitStrategy,
           signatureCleanup,
@@ -266,6 +258,7 @@ export function BatchResizeTab({
               ...it,
               status: nextStatus,
               wasHeicConverted,
+              looksBlurry,
               previewUrl,
               result,
               error: null,
@@ -307,6 +300,7 @@ export function BatchResizeTab({
   };
 
   const passedCount = items.filter((it) => it.status === 'pass' && it.result !== null).length;
+  const blurryCount = items.filter((it) => it.status === 'pass' && it.looksBlurry).length;
   const processedCount = items.filter((it) => it.result !== null || it.status === 'error').length;
   const failedCount = items.filter(
     (it) => it.status === 'fail' || it.status === 'error' || it.status === 'warn',
@@ -550,6 +544,13 @@ export function BatchResizeTab({
                     {tr('(excluded from ZIP)')}
                   </>
                 ) : null}
+                {blurryCount > 0 && (
+                  <>
+                    {' · '}
+                    <strong className="text-amber-700">{tr(`${blurryCount} blurry`)}</strong>{' '}
+                    {tr('(still in the ZIP)')}
+                  </>
+                )}
               </p>
             )}
           </div>
@@ -560,9 +561,9 @@ export function BatchResizeTab({
           <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
             {items.map((item) => {
               const statusPill =
-                item.status === 'pass'
+                item.status === 'pass' && !item.looksBlurry
                   ? { label: 'PASS', cls: 'bg-emerald-600 text-white', Icon: CheckCircle2 }
-                  : item.status === 'warn'
+                  : item.status === 'warn' || item.status === 'pass'
                     ? { label: 'REVIEW', cls: 'bg-amber-600 text-white', Icon: AlertTriangle }
                     : item.status === 'fail' || item.status === 'error'
                       ? { label: item.status === 'error' ? 'ERROR' : 'OVER MAX', cls: 'bg-rose-600 text-white', Icon: XCircle }
@@ -635,6 +636,11 @@ export function BatchResizeTab({
                       ) : (
                         <p className="mt-0.5 text-[11px] text-slate-500">
                           {tr(`${formatKB(item.originalBytes)} → target ${resolvedSpec.widthPx}×${resolvedSpec.heightPx} px (${limitLabel})`)}
+                        </p>
+                      )}
+                      {item.result && item.looksBlurry && (
+                        <p className="mt-0.5 text-[11px] text-amber-800">
+                          {tr('The original is too small, so this will look blurry.')}
                         </p>
                       )}
                     </div>

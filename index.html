@@ -20,7 +20,12 @@
       property="og:description"
       content="Resize, crop, stamp, and compress photos, signatures, HEIC images, and PDFs strictly inside your browser. Zero uploads, works offline."
     />
-    <meta property="og:image" content="/icons/pwa-512x512.png" />
+    <!-- Link previews only load pictures from a full address -->
+    <meta property="og:image" content="%SITE_URL%/icons/share-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PortalReady: exact photo, signature and PDF sizes" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- Icons -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

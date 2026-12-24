@@ -9,6 +9,7 @@ import { ImagesToPdfTab } from './components/ImagesToPdfTab';
 import { FaqSection } from './components/FaqSection';
 import { BRAND, LICENSES_URL } from './config/brand';
 import { findPresetById, isPdfPreset } from './data/presets';
+import { loadLastPreset, saveLastPreset } from './lib/remembered';
 import { parseUrlState } from './lib/urlState';
 import type { PortalPreset, WorkspaceTab } from './types/portal';
 import { useTr } from './i18n';
@@ -22,7 +23,7 @@ const TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string; icon: t
 
 export function App() {
   const tr = useTr();
-  const [initial] = useState(() => parseUrlState(window.location.search));
+  const [initial] = useState(() => parseUrlState(window.location.search, loadLastPreset()));
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initial.tab);
   const [selectedPresetId, setSelectedPresetId] = useState<string>(initial.presetId);
   const [pdfPresetState, setPdfPresetState] = useState<{
@@ -116,22 +117,24 @@ export function App() {
       return;
     }
     setSelectedPresetId(preset.id);
+    saveLastPreset(preset.id);
     setActiveTab((prev) => (prev === 'batch' ? 'batch' : 'photo'));
   }, []);
 
   const handleSelectCustom = useCallback(() => {
     setSelectedPresetId('custom');
+    saveLastPreset('custom');
     setActiveTab((prev) => (prev === 'batch' ? 'batch' : 'photo'));
   }, []);
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      setActiveTab(TABS[(idx + 1) % TABS.length].id);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setActiveTab(TABS[(idx - 1 + TABS.length) % TABS.length].id);
-    }
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = TABS[(idx + step + TABS.length) % TABS.length].id;
+    setActiveTab(next);
+    // Focus must follow, or the next arrow press starts from the old tab again
+    document.getElementById(`tab-${next}`)?.focus();
   };
 
   return (

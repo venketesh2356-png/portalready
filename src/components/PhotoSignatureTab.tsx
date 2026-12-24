@@ -6,6 +6,7 @@ import {
   RotateCw,
   CaretsToAxisDashedHorizontal,
   CaretsToAxisDashedVertical,
+  Share,
   Sparkles,
   RefreshCw,
   ZoomIn,
@@ -25,7 +26,10 @@ import { FaceGuideOverlay } from './FaceGuideOverlay';
 import { findPresetById, isImagePreset, PRESETS_CHECKED_ON } from '../data/presets';
 import { compressCanvasToTarget } from '../lib/compressImage';
 import { triggerBlobDownload } from '../lib/download';
+import { willLookBlurry } from '../lib/enlargement';
 import { getFaceGuide } from '../lib/faceGuide';
+import { useCustomSpec } from '../lib/remembered';
+import { shareBlob, shareLabel } from '../lib/share';
 import {
   createFlippedImageBlob,
   loadImageElement,
@@ -50,7 +54,6 @@ import {
 } from '../lib/units';
 import type {
   CropAreaPixels,
-  CustomImageSpec,
   FlipState,
   ImageCompressionResult,
   NameDateStampOptions,
@@ -70,15 +73,7 @@ export function PhotoSignatureTab({
   onSelectCustom,
 }: PhotoSignatureTabProps) {
   const tr = useTr();
-  const [customSpec, setCustomSpec] = useState<CustomImageSpec>({
-    width: 350,
-    height: 450,
-    unit: 'px',
-    dpi: 200,
-    minKB: 20,
-    maxKB: 100,
-    format: 'jpeg',
-  });
+  const [customSpec, setCustomSpec] = useCustomSpec();
 
   const activePreset = useMemo(() => {
     const p = findPresetById(selectedPresetId);
@@ -126,6 +121,8 @@ export function PhotoSignatureTab({
   // Output state
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<ImageCompressionResult | null>(null);
+  /** Size in the original photo of the part that made the result, when it is too small */
+  const [blurrySource, setBlurrySource] = useState<{ width: number; height: number } | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [processError, setProcessError] = useState<string | null>(null);
   const runIdRef = useRef(0);
@@ -323,6 +320,12 @@ export function PhotoSignatureTab({
           return nextUrl;
         });
         setResult(compressed);
+        const used = croppedAreaPixels && {
+          width: Math.round(croppedAreaPixels.width),
+          height: Math.round(croppedAreaPixels.height),
+        };
+        const target = { width: stampRegion.photoWidthPx, height: stampRegion.photoHeightPx };
+        setBlurrySource(used && willLookBlurry(used, target) ? used : null);
         setProcessError(null);
       } catch (err) {
         if (currentRun !== runIdRef.current) return;
@@ -390,6 +393,19 @@ export function PhotoSignatureTab({
     if (!result) return null;
     const limitText = formatLimitLabel(resolvedSpec.minKB, resolvedSpec.maxKB);
 
+    if (result.status === 'pass' && blurrySource) {
+      const used = `${blurrySource.width}×${blurrySource.height}`;
+      const made = `${result.widthPx}×${result.heightPx}`;
+      return {
+        tone: 'warn' as const,
+        headline: 'Right size, but it will look blurry',
+        detail:
+          zoom > 1
+            ? `Only ${used} px of your picture is used, stretched to ${made} px. Zoom out, or choose a larger, clearer picture.`
+            : `Only ${used} px of your picture is used, stretched to ${made} px. Choose a larger, clearer picture.`,
+      };
+    }
+
     if (result.status === 'pass') {
       return {
         tone: 'pass' as const,
@@ -427,7 +443,7 @@ export function PhotoSignatureTab({
       detail:
         'Even at the lowest JPEG quality (0.05), these dimensions exceed the KB limit. Reduce pixel dimensions or raise Max KB.',
     };
-  }, [result, resolvedSpec.minKB, resolvedSpec.maxKB]);
+  }, [result, blurrySource, zoom, resolvedSpec.minKB, resolvedSpec.maxKB]);
 
   const badges = useMemo(() => {
     if (!result) return [];
@@ -444,6 +460,7 @@ export function PhotoSignatureTab({
   }, [result, signatureCleanup, flattenWhite, stamp.enabled, heicConverted]);
 
   const hasBottomBar = Boolean(result && sourceFile);
+  const barShareLabel = result && shareLabel(result.blob, outputFilename);
 
   return (
     <div className={hasBottomBar ? 'space-y-5 pb-20 sm:pb-4' : 'space-y-5'}>
@@ -470,7 +487,13 @@ export function PhotoSignatureTab({
             {activePreset.note && <p>{tr(activePreset.note)}</p>}
             {activePreset.source && (
               <p className="text-[11px] text-blue-800">
-                <span>{tr(`Checked on ${PRESETS_CHECKED_ON}:`)}</span>{' '}
+                <span>
+                  {tr(
+                    activePreset.source.notReadDirectly
+                      ? `Checked only through search results on ${PRESETS_CHECKED_ON}, so please compare it with:`
+                      : `Checked on ${PRESETS_CHECKED_ON}:`,
+                  )}
+                </span>{' '}
                 <a
                   href={activePreset.source.url}
                   target="_blank"
@@ -798,7 +821,8 @@ export function PhotoSignatureTab({
 
             {result && statusMeta && (
               <StatusCard
-              downloadDisabled={isProcessing}
+                downloadDisabled={isProcessing}
+                blob={result.blob}
                 tone={statusMeta.tone}
                 headline={statusMeta.headline}
                 detail={statusMeta.detail}
@@ -861,6 +885,17 @@ export function PhotoSignatureTab({
                 {formatKB(result.bytes)} ({formatLimitLabel(resolvedSpec.minKB, resolvedSpec.maxKB)})
               </p>
             </div>
+            {barShareLabel && (
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={() => shareBlob(result.blob, outputFilename)}
+                aria-label={tr(barShareLabel)}
+                className="ml-auto inline-flex shrink-0 items-center rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-blue-700 active:bg-blue-50 disabled:opacity-40"
+              >
+                <Share className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               disabled={isProcessing}

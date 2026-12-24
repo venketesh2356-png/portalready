@@ -1,5 +1,6 @@
 import { BRAND } from '../config/brand';
 import { compressCanvasToTarget } from './compressImage';
+import { willLookBlurry } from './enlargement';
 import { loadImageElement, renderFittedCanvas } from './imageEngine';
 import { normalizeImageFile } from '../utils/normalizeImageFile';
 import type {
@@ -24,6 +25,7 @@ export interface ProcessBatchItemOptions {
 export interface ProcessBatchItemOutput {
   result: ImageCompressionResult;
   wasHeicConverted: boolean;
+  looksBlurry: boolean;
 }
 
 /**
@@ -57,6 +59,16 @@ export async function processBatchItem(
     const loaded = await loadImageElement(normalized.file);
     tempUrl = loaded.objectUrl;
 
+    const { naturalWidth, naturalHeight } = loaded.image;
+    // Fitting the whole picture inside stretches it by its tighter side only
+    const fitScale = Math.min(spec.widthPx / naturalWidth, spec.heightPx / naturalHeight);
+    const looksBlurry = willLookBlurry(
+      { width: naturalWidth, height: naturalHeight },
+      fitStrategy === 'fit-pad'
+        ? { width: naturalWidth * fitScale, height: naturalHeight * fitScale }
+        : { width: spec.widthPx, height: spec.heightPx },
+    );
+
     canvas = renderFittedCanvas(loaded.image, {
       targetWidth: spec.widthPx,
       targetHeight: spec.heightPx,
@@ -77,6 +89,7 @@ export async function processBatchItem(
     return {
       result,
       wasHeicConverted: normalized.wasConverted,
+      looksBlurry,
     };
   } finally {
     if (tempUrl) URL.revokeObjectURL(tempUrl);
@@ -97,6 +110,7 @@ export function resetBatchForRun(items: BatchQueueItem[]): BatchQueueItem[] {
     ...item,
     status: 'pending',
     wasHeicConverted: false,
+    looksBlurry: false,
     previewUrl: null,
     result: null,
     error: null,

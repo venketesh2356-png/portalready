@@ -11,19 +11,19 @@ interface FaqItem {
 const FAQ_ITEMS: FaqItem[] = [
   {
     q: 'Are my photos, signatures, or PDFs uploaded to any server?',
-    a: `No. ${BRAND.name} has zero backend and zero upload APIs. Cropping, signature cleanup, PDF rendering (pdfjs-dist), and PDF assembly (pdf-lib) all run locally in your browser memory. You can even disconnect from the internet after the page loads and keep using it. Two extras, Deep Compress and iPhone HEIC photos, need a connection the first time you use them and are then saved on your device.`,
+    a: `No. ${BRAND.name} does all the work on your own phone or computer, and your files never leave it. Once the page has opened, you can even turn off the internet and keep using it. Only Deep Compress and iPhone HEIC photos need the internet the first time. After that they are saved on your device.`,
   },
   {
-    q: 'How does the exact KB compressor stay sharp under tight limits?',
-    a: 'Instead of guessing one fixed quality level, we run a binary search across JPEG quality (0.05 to 0.99) checking the exact encoded byte length — including embedded DPI headers — to stop just beneath the portal limit for maximum sharpness.',
+    q: 'How does my photo stay clear under a small KB limit?',
+    a: 'It tries many quality levels, measures the real size of each file, and keeps the clearest one that fits under the portal limit. If your original photo is too small or already blurry, no tool can make it sharp again, so start with a clear photo.',
   },
   {
     q: 'Why does a small signature sometimes say "safely padded"?',
-    a: 'Certain exam portals enforce a minimum KB floor (for example, 10–20 KB for a tiny 140×60 px signature). Even at 99% quality a clean white signature can be smaller than 10 KB. We optionally add standard JPEG COM (0xFFFE) comment bytes ignored visually by every decoder so portals do not reject it for being under-size.',
+    a: 'Some portals reject files that are too small, for example a signature under 10 KB. A clean signature can be smaller than that even at the best quality. The app then adds a little hidden data to the file to reach the minimum. Your signature looks exactly the same.',
   },
   {
-    q: 'How does PDF compression keep text sharp while shrinking file size?',
-    a: 'PortalReady offers three 100% local modes. Fast Smart Mode keeps digital vector text untouched (∞ DPI), strips dead metadata, deduplicates repeated images/fonts/CMaps, and shrinks heavy embedded images. Deep Compress runs Ghostscript (WebAssembly) inside a local Web Worker to subset embedded fonts (including multilingual English/Hindi documents) and rebuild compact PDF 1.5 object streams — matching desktop/cloud compressors with zero uploads (~12 MB engine downloaded once and saved for offline use). Force Smaller (Raster) renders pages through an adaptive DPI ladder (180 → 150 → 120 → 96 → 72 DPI) when strict KB caps cannot be met otherwise.',
+    q: 'Which PDF mode should I choose?',
+    a: 'There are three ways to make a PDF smaller. Fast Smart Mode shrinks the pictures and leaves the text alone, so try it first. Deep Compress works harder and also shrinks the fonts. It downloads about 12 MB the first time. Force Smaller turns every page into a picture. It can reach very small sizes, but small text may look blurry and you can no longer search or copy it.',
   },
   {
     q: 'What happens to a digitally signed PDF, such as one from DigiLocker?',
@@ -44,20 +44,24 @@ const FAQ_ITEMS: FaqItem[] = [
     ],
   },
   {
-    q: 'Why are some presets labeled with 200 / 300 / 600 DPI?',
-    a: 'Portals such as PAN NSDL and UTIITSL inspect the JPEG JFIF DPI density header inside the uploaded file. We write the matching DPI metadata directly into the output JPEG bytes before verifying the final file size.',
+    q: 'What does 200, 300 or 600 DPI mean?',
+    a: 'DPI is a number saved inside the photo file that says how large it should print. Some portals, such as the PAN card sites, ask for a certain DPI. The app writes the right number into your file for you.',
   },
   {
-    q: 'Does adding a Name & Date stamp change my photo dimensions?',
-    a: 'No. When "Add Name & Date Stamp" is enabled, the cropper automatically adjusts to the upper photo area and draws the white bold Name & DOP strip inside the exact preset width × height pixels with zero squashing.',
+    q: 'Does adding my name and date change the photo size?',
+    a: 'No. The photo keeps the exact size the portal asks for. Your picture moves into the upper part, and your name and date go on a white strip below it. Nothing is squashed or stretched.',
   },
   {
-    q: 'Can I upload iPhone HEIC photos directly?',
-    a: 'Yes. HEIC and HEIF files are detected automatically and decoded locally inside your browser using a lazy-loaded WebAssembly decoder (heic-to/csp) — non-iPhone users download zero extra bytes.',
+    q: 'Can I use iPhone HEIC photos?',
+    a: 'Yes. Choose the photo as it is, and the app changes it to JPG on your device. The first time, it needs the internet to download the converter.',
   },
   {
-    q: 'Should I verify requirements against the official portal notification?',
-    a: 'Yes. Exam boards, banks, passport offices, and embassies occasionally update photo rules (such as live webcam capture, printed name/date bars, or tighter KB caps). Always confirm against your latest official notice before final submission.',
+    q: 'Where does my file go on an iPhone?',
+    a: 'Download saves it in the Files app, usually in the Downloads folder. To keep a photo in the Photos app instead, tap Save to Photos or share, then Save Image.',
+  },
+  {
+    q: 'Should I still check the official rules?',
+    a: 'Yes, always. Exam boards, banks and embassies change their photo rules from time to time. Read the latest official notice before you submit your form.',
   },
 ];
 

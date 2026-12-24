@@ -3,13 +3,16 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { licensesPlugin } from './scripts/licenses-plugin.mjs';
+import { siteFilesPlugin } from './scripts/site-files-plugin.mjs';
 import { BRAND } from './src/config/brand.ts';
+import { PORTAL_PRESETS } from './src/data/presets.ts';
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     licensesPlugin({ sourceCodeUrl: BRAND.sourceCodeUrl }),
+    siteFilesPlugin({ siteUrl: BRAND.siteUrl, presetIds: PORTAL_PRESETS.map((p) => p.id) }),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -56,7 +59,7 @@ export default defineConfig({
           '**/{jbig2,openjpeg}-*.wasm',
           'third-party-licenses.txt',
         ],
-        globIgnores: ['404.html', '**/heic-to-*.js', '**/wghostscript*.wasm', '**/wghostscript*.js'],
+        globIgnores: ['404.html', 'icons/share-card.png', '**/heic-to-*.js', '**/wghostscript*.wasm', '**/wghostscript*.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
@@ -68,6 +71,7 @@ export default defineConfig({
           /^\/favicon\.ico$/,
           /^\/icon\.svg$/,
           /^\/third-party-licenses\.txt$/,
+          /^\/(robots\.txt|sitemap\.xml)$/,
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,

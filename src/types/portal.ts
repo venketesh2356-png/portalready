@@ -14,6 +14,8 @@ export type ImageRole = 'photo' | 'signature';
 export interface PresetSource {
   label: string;
   url: string;
+  /** The page could not be opened, so its rules come from search results that quote it */
+  notReadDirectly?: boolean;
 }
 
 /** Head height (hair to chin) and eye level, as shares of the photo height */
@@ -199,6 +201,8 @@ export interface BatchQueueItem {
   outputFilename: string;
   status: BatchItemStatus;
   wasHeicConverted: boolean;
+  /** The original was too small for the chosen size */
+  looksBlurry?: boolean;
   previewUrl: string | null;
   result: ImageCompressionResult | null;
   error: string | null;

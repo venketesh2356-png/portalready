@@ -811,6 +811,7 @@ export function PdfCompressorTab({
                   : undefined)
               }
               filename={resultFilename}
+              blob={result.blob}
               onDownload={() => triggerBlobDownload(result.blob, resultFilename)}
               finalBytes={result.bytes}
               extraAction={

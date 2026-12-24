@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PDFArray, PDFDocument, PDFName, PDFRawStream, PDFRef } from 'pdf-lib';
 import JSZip from 'jszip';
 import { computeCropPlacement } from '../imageEngine';
-import { inspectJpegSegments, stripJpegExif } from '../jpegUtils';
+import { inspectJpegSegments, readJpegDpi, setJpegDpi, stripJpegExif } from '../jpegUtils';
 import { collectImageCandidates, replaceImageWithJpeg } from '../pdfSmartOptimize';
 import { createDecoderFactory } from '../pdfImageDecoders';
 import { createBatchZipBlob, resetBatchForRun } from '../batchEngine';
@@ -34,6 +34,19 @@ describe('crop placement never stretches the photo', () => {
     expect(p.canvasWidth * p.canvasHeight).toBeLessThanOrEqual(16e6 * 1.001);
     expect(p.canvasWidth / p.canvasHeight).toBeCloseTo(0.75, 3);
     expect(p.drawWidth / p.drawHeight).toBeCloseTo(0.75, 6);
+  });
+});
+
+describe('setJpegDpi on a file made by Safari', () => {
+  it('leaves no second, conflicting DPI behind', () => {
+    const text = (s: string) => [...s].map((c) => c.charCodeAt(0));
+    const app0 = [0xff, 0xe0, 0, 16, ...text('JFIF'), 0, 1, 1, 1, 0, 72, 0, 72, 0, 0];
+    const exif = [0xff, 0xe1, 0, 10, ...text('Exif'), 0, 0, 72, 0];
+    const image = [0xff, 0xdb, 0, 3, 7, 0xff, 0xda, 1, 2, 3, 0xff, 0xd9];
+    const out = setJpegDpi(new Uint8Array([0xff, 0xd8, ...app0, ...exif, ...image]), 600);
+    expect(inspectJpegSegments(out).segments.map((s) => s.marker)).toEqual([0xe0, 0xdb]);
+    expect(readJpegDpi(out)).toEqual({ xDpi: 600, yDpi: 600, units: 1 });
+    expect([...out.slice(-image.length)]).toEqual(image);
   });
 });
 

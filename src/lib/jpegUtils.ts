@@ -117,9 +117,12 @@ export function readJpegDpi(bytes: Uint8Array): { xDpi: number; yDpi: number; un
 /**
  * Writes DPI into the JPEG JFIF APP0 header (in-place when APP0 already exists,
  * preserving exact byte count; inserts an 18-byte APP0 segment right after SOI otherwise).
+ * Safari also writes EXIF saying 72 DPI, which many programs believe over JFIF, so
+ * EXIF is dropped. Only for freshly encoded canvases: their pixels are already upright.
  */
-export function setJpegDpi(jpegBytes: Uint8Array, dpi: number): Uint8Array {
-  if (!isValidJpeg(jpegBytes)) return jpegBytes;
+export function setJpegDpi(encoded: Uint8Array, dpi: number): Uint8Array {
+  if (!isValidJpeg(encoded)) return encoded;
+  const jpegBytes = stripJpegExif(encoded);
   const safeDpi = Math.max(1, Math.min(65535, Math.round(dpi)));
   const hi = (safeDpi >> 8) & 0xff;
   const lo = safeDpi & 0xff;

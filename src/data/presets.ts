@@ -60,6 +60,7 @@ const SOURCES = {
   us: {
     label: 'US State Department photo rules',
     url: 'https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/digital-image-requirements.html',
+    notReadDirectly: true,
   },
   schengen: {
     label: 'Czech Foreign Ministry photo rules',

@@ -4,12 +4,10 @@ import type {
   ImageOutputFormat,
   ResolvedImageSpec,
 } from '../types/portal';
-import { customSizeLimits } from '../lib/units';
+import { CUSTOM_DPI_CHOICES, MAX_IMAGE_KB, customSizeLimits } from '../lib/units';
 import { NumberField } from './NumberField';
 import { useTr } from '../i18n';
 
-const DPI_OPTIONS = [72, 96, 150, 200, 300, 600];
-const MAX_IMAGE_KB = 20480;
 const UNIT_OPTIONS: DimensionUnit[] = ['px', 'mm', 'cm', 'in'];
 
 interface CustomSpecFieldsProps {
@@ -86,7 +84,7 @@ export function CustomSpecFields({
             onChange={(e) => onChange((s) => ({ ...s, dpi: Number(e.target.value) }))}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
           >
-            {DPI_OPTIONS.map((d) => (
+            {CUSTOM_DPI_CHOICES.map((d) => (
               <option key={d} value={d}>
                 {tr(`${d} DPI`)}
               </option>

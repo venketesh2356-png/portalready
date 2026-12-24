@@ -42,6 +42,17 @@ const appleTouchSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 
   </g>
 </svg>`;
 
+// Picture shown when someone shares the link in WhatsApp, Facebook and similar apps
+const FONT = 'font-family="Helvetica Neue, Arial, sans-serif"';
+const shareCardSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#1d4ed8"/>
+  <g transform="translate(70 145) scale(0.66)">${INNER_MARK}</g>
+  <text x="450" y="245" ${FONT} font-size="84" font-weight="700" fill="#ffffff">PortalReady</text>
+  <text x="450" y="325" ${FONT} font-size="40" fill="#dbeafe">Exact photo, signature and PDF</text>
+  <text x="450" y="377" ${FONT} font-size="40" fill="#dbeafe">sizes for exam and visa forms</text>
+  <text x="450" y="455" ${FONT} font-size="30" font-weight="700" fill="#a7f3d0">Free. Your files never leave your device.</text>
+</svg>`;
+
 function renderPng(svgString, size) {
   const resvg = new Resvg(svgString, {
     fitTo: { mode: 'width', value: size },
@@ -82,6 +93,7 @@ const outputs = [
   { file: path.join(ICONS_DIR, 'pwa-512x512.png'), data: renderPng(iconSvg, 512) },
   { file: path.join(ICONS_DIR, 'pwa-maskable-512x512.png'), data: renderPng(maskableSvg, 512) },
   { file: path.join(ICONS_DIR, 'apple-touch-icon-180x180.png'), data: renderPng(appleTouchSvg, 180) },
+  { file: path.join(ICONS_DIR, 'share-card.png'), data: renderPng(shareCardSvg, 1200) },
   { file: path.join(ICONS_DIR, 'favicon-32x32.png'), data: renderPng(iconSvg, 32) },
   {
     file: path.join(PUBLIC_DIR, 'favicon.ico'),

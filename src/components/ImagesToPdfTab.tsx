@@ -573,6 +573,7 @@ export function ImagesToPdfTab() {
               }
               detail={result.warnings[0]}
               filename={outputFilename}
+              blob={result.blob}
               onDownload={() => triggerBlobDownload(result.blob, outputFilename)}
               finalBytes={result.bytes}
               badges={[

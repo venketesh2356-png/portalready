@@ -1,4 +1,5 @@
-import { CheckCircle2, AlertTriangle, XCircle, Download } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Download, Share } from 'lucide-react';
+import { shareBlob, shareLabel } from '../lib/share';
 import { formatExactBytes, formatKB } from '../lib/units';
 import { useTr } from '../i18n';
 
@@ -16,6 +17,8 @@ interface StatusCardProps {
   detail?: string;
   metrics: StatusMetric[];
   filename: string;
+  /** The finished file, offered through the share menu on phones and tablets */
+  blob: Blob;
   downloadDisabled?: boolean;
   onDownload: () => void;
   extraAction?: React.ReactNode;
@@ -54,6 +57,7 @@ export function StatusCard({
   detail,
   metrics,
   filename,
+  blob,
   downloadDisabled = false,
   onDownload,
   extraAction,
@@ -62,6 +66,7 @@ export function StatusCard({
 }: StatusCardProps) {
   const tr = useTr();
   const styles = TONE_STYLES[tone];
+  const share = shareLabel(blob, filename);
   const Icon = tone === 'pass' ? CheckCircle2 : tone === 'warn' ? AlertTriangle : XCircle;
 
   return (
@@ -121,6 +126,17 @@ export function StatusCard({
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">{tr(`Download ${filename}`)}</span>
         </button>
+        {share && (
+          <button
+            type="button"
+            disabled={downloadDisabled}
+            onClick={() => shareBlob(blob, filename)}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Share className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {tr(share)}
+          </button>
+        )}
         {extraAction}
       </div>
 

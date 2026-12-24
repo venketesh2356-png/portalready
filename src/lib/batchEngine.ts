@@ -1,0 +1,116 @@
+import { BRAND } from '../config/brand';
+import { compressCanvasToTarget } from './compressImage';
+import { loadImageElement, renderFittedCanvas } from './imageEngine';
+import { normalizeImageFile } from '../utils/normalizeImageFile';
+import type {
+  BatchQueueItem,
+  ImageCompressionResult,
+  ResizeFitStrategy,
+  ResolvedImageSpec,
+} from '../types/portal';
+
+export const MAX_BATCH_FILES = 25;
+
+export interface ProcessBatchItemOptions {
+  spec: ResolvedImageSpec;
+  fitStrategy: ResizeFitStrategy;
+  signatureCleanup: boolean;
+  autoConvertHeic: boolean;
+  allowPadding: boolean;
+  embedDpiHeader?: boolean;
+  onStage?: (stage: 'converting' | 'processing') => void;
+}
+
+export interface ProcessBatchItemOutput {
+  result: ImageCompressionResult;
+  wasHeicConverted: boolean;
+}
+
+/**
+ * Memory-safe single-item processor for Batch Resize.
+ * Revokes intermediate Object URLs and zeros temporary canvases in `finally`.
+ */
+export async function processBatchItem(
+  file: File,
+  options: ProcessBatchItemOptions,
+): Promise<ProcessBatchItemOutput> {
+  const {
+    spec,
+    fitStrategy,
+    signatureCleanup,
+    autoConvertHeic,
+    allowPadding,
+    embedDpiHeader = true,
+    onStage,
+  } = options;
+
+  let tempUrl: string | null = null;
+  let canvas: HTMLCanvasElement | null = null;
+
+  try {
+    const normalized = await normalizeImageFile(file, {
+      autoConvertHeic,
+      onStatus: () => onStage?.('converting'),
+    });
+
+    onStage?.('processing');
+    const loaded = await loadImageElement(normalized.file);
+    tempUrl = loaded.objectUrl;
+
+    canvas = renderFittedCanvas(loaded.image, {
+      targetWidth: spec.widthPx,
+      targetHeight: spec.heightPx,
+      strategy: fitStrategy,
+      flattenWhite: true,
+      signatureCleanup,
+    });
+
+    const result = await compressCanvasToTarget(canvas, {
+      format: spec.format,
+      dpi: spec.dpi,
+      minKB: spec.minKB,
+      maxKB: spec.maxKB,
+      allowPadding,
+      embedDpiHeader,
+    });
+
+    return {
+      result,
+      wasHeicConverted: normalized.wasConverted,
+    };
+  } finally {
+    if (tempUrl) URL.revokeObjectURL(tempUrl);
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  }
+}
+
+export function buildBatchZipFilename(): string {
+  return `${BRAND.filenamePrefix.toLowerCase()}-batch.zip`;
+}
+
+/**
+ * Lazy-loads JSZip and packages all passed batch items into a ZIP archive.
+ * Uses STORE mode because JPG/PNG files are already compressed (faster & less RAM).
+ */
+export async function createBatchZipBlob(
+  items: BatchQueueItem[],
+): Promise<{ blob: Blob; fileCount: number }> {
+  const passed = items.filter((item) => item.status === 'pass' && item.result !== null);
+  if (passed.length === 0) {
+    throw new Error('No passed files are ready to export yet.');
+  }
+
+  const { default: JSZip } = await import('jszip');
+  const zip = new JSZip();
+
+  for (const item of passed) {
+    if (!item.result) continue;
+    zip.file(item.outputFilename, item.result.blob, { compression: 'STORE' });
+  }
+
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  return { blob, fileCount: passed.length };
+}

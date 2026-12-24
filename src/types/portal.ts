@@ -137,6 +137,8 @@ export interface PdfCompressionResult {
   originalBytes?: number;
   /** True when original vector text & fonts stayed untouched (infinite DPI) */
   preservedVectorText?: boolean;
+  /** True when the kept text is an invisible search layer over scanned pictures */
+  textIsOcrLayer?: boolean;
   engineUsed?: PdfCompressionMode;
   ghostscriptTier?: string;
   imagesOptimized?: number;

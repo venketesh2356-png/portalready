@@ -14,6 +14,7 @@ import {
   Download,
   Loader2,
   Image as ImageIcon,
+  AlertTriangle,
 } from 'lucide-react';
 import { DropZone } from './DropZone';
 import { PresetPicker } from './PresetPicker';
@@ -118,6 +119,7 @@ export function PhotoSignatureTab({
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<ImageCompressionResult | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [processError, setProcessError] = useState<string | null>(null);
   const runIdRef = useRef(0);
 
   // Sync smart defaults when preset changes (including switching to Custom)
@@ -248,6 +250,7 @@ export function PhotoSignatureTab({
     });
     setCroppedAreaPixels(null);
     setFileError(null);
+    setProcessError(null);
   };
 
   // onCropAreaChange (unlike onCropComplete) also fires when the crop is reset from
@@ -310,11 +313,19 @@ export function PhotoSignatureTab({
           return nextUrl;
         });
         setResult(compressed);
+        setProcessError(null);
       } catch (err) {
         if (currentRun !== runIdRef.current) return;
-        setFileError(err instanceof Error ? err.message : 'Processing failed.');
+        console.error('Photo processing failed', err);
+        setProcessError(
+          'Could not create this file. Your browser may be low on memory. Try a smaller output size, close other tabs, or choose another image.',
+        );
         // Never leave a file made with earlier settings downloadable
         setResult(null);
+        setPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return null;
+        });
       } finally {
         if (currentRun === runIdRef.current) {
           setIsProcessing(false);
@@ -709,6 +720,14 @@ export function PhotoSignatureTab({
                     alt={`Processed preview for ${resolvedSpec.label}`}
                     className="max-h-64 w-auto rounded-md shadow-sm ring-1 ring-slate-300/60"
                   />
+                ) : processError ? (
+                  <div
+                    role="alert"
+                    className="flex max-w-sm items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                    <span>{processError}</span>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-xs text-slate-400">
                     <ImageIcon className="h-6 w-6" aria-hidden="true" />
@@ -792,8 +811,9 @@ export function PhotoSignatureTab({
             </div>
             <button
               type="button"
+              disabled={isProcessing}
               onClick={handleDownload}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs active:bg-blue-800"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs active:bg-blue-800 disabled:bg-slate-300"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Download

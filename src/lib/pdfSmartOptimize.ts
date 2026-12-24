@@ -20,6 +20,7 @@ import { computeSafeBounds } from './units';
 export interface SmartPdfOptimizeOptions {
   targetKB: number;
   grayscale: boolean;
+  textIsOcrLayer?: boolean;
   onProgress?: (progress: PdfProgress) => void;
   signal?: AbortSignal;
 }
@@ -837,7 +838,7 @@ export async function optimizePdfPreservingText(
   file: File,
   options: SmartPdfOptimizeOptions,
 ): Promise<SmartPdfOptimizeResult> {
-  const { targetKB, grayscale, onProgress, signal } = options;
+  const { targetKB, grayscale, textIsOcrLayer = false, onProgress, signal } = options;
   const originalBytes = file.size;
   const { maxBytes: targetMaxBytes } = computeSafeBounds(null, targetKB);
 
@@ -850,7 +851,15 @@ export async function optimizePdfPreservingText(
   });
 
   const srcArrayBuffer = await file.arrayBuffer();
-  const baseDoc = await PDFDocument.load(srcArrayBuffer, { updateMetadata: false });
+  let baseDoc: PDFDocument;
+  try {
+    baseDoc = await PDFDocument.load(srcArrayBuffer, { updateMetadata: false });
+  } catch (err) {
+    console.error('Smart Mode could not parse this PDF', err);
+    throw new Error(
+      'Fast Smart Mode could not rewrite this PDF. Try Deep Compress or Force Smaller (Raster) instead.',
+    );
+  }
   const pageCount = baseDoc.getPageCount();
 
   // Structural cleanup first
@@ -989,7 +998,7 @@ export async function optimizePdfPreservingText(
     const kbPerPage = (targetKB / Math.max(1, pageCount)).toFixed(1);
     const fontReason =
       sizeBreakdown.fontsBytes > 250_000
-        ? ` Embedded fonts alone take ${fontsMB} MB — try "Deep Compress (Ghostscript)" to subset fonts while keeping text sharp & searchable.`
+        ? ` Embedded fonts alone take ${fontsMB} MB — try "Deep Compress (Ghostscript)" to subset fonts while keeping text searchable.`
         : '';
 
     return {
@@ -1002,7 +1011,7 @@ export async function optimizePdfPreservingText(
       targetMaxBytes,
       preservedVectorText: true,
       warnings: [
-        `Kept all text razor-sharp at ${(bestBytes.length / 1024).toFixed(0)} KB (${bestImagesOptimized} image${bestImagesOptimized === 1 ? '' : 's'} compressed${duplicatesRemoved > 0 ? `, ${duplicatesRemoved} duplicate${duplicatesRemoved === 1 ? '' : 's'} merged` : ''}).${fontReason} Reaching ${targetKB} KB across ${pageCount} pages (~${kbPerPage} KB/page) otherwise requires a higher limit or "Force Smaller (Rasterize)".`,
+        `${textIsOcrLayer ? 'Kept the searchable text layer' : 'Kept all text razor-sharp'} at ${(bestBytes.length / 1024).toFixed(0)} KB (${bestImagesOptimized} image${bestImagesOptimized === 1 ? '' : 's'} compressed${duplicatesRemoved > 0 ? `, ${duplicatesRemoved} duplicate${duplicatesRemoved === 1 ? '' : 's'} merged` : ''}).${fontReason} Reaching ${targetKB} KB across ${pageCount} pages (~${kbPerPage} KB/page) otherwise requires a higher limit or "Force Smaller (Rasterize)".`,
       ],
       originalBytes,
       sizeBreakdown,

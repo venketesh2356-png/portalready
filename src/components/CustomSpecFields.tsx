@@ -4,8 +4,11 @@ import type {
   ImageOutputFormat,
   ResolvedImageSpec,
 } from '../types/portal';
+import { customSizeLimits } from '../lib/units';
+import { NumberField } from './NumberField';
 
 const DPI_OPTIONS = [72, 96, 150, 200, 300, 600];
+const MAX_IMAGE_KB = 20480;
 const UNIT_OPTIONS: DimensionUnit[] = ['px', 'mm', 'cm', 'in'];
 
 interface CustomSpecFieldsProps {
@@ -19,6 +22,9 @@ export function CustomSpecFields({
   resolvedSpec,
   onChange,
 }: CustomSpecFieldsProps) {
+  const sizeLimits = customSizeLimits(customSpec.unit, customSpec.dpi);
+  const minAboveMax = customSpec.minKB !== null && customSpec.minKB > customSpec.maxKB;
+
   return (
     <section
       aria-label="Custom dimensions and limits"
@@ -34,28 +40,22 @@ export function CustomSpecFields({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <label className="space-y-1">
           <span className="text-xs font-medium text-slate-700">Width</span>
-          <input
-            type="number"
-            min={1}
-            step="any"
+          <NumberField
             value={customSpec.width}
-            onChange={(e) =>
-              onChange((s) => ({ ...s, width: Math.max(0.1, Number(e.target.value) || 1) }))
-            }
+            min={sizeLimits.min}
+            max={sizeLimits.max}
+            onCommit={(v) => v !== null && onChange((s) => ({ ...s, width: v }))}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
           />
         </label>
 
         <label className="space-y-1">
           <span className="text-xs font-medium text-slate-700">Height</span>
-          <input
-            type="number"
-            min={1}
-            step="any"
+          <NumberField
             value={customSpec.height}
-            onChange={(e) =>
-              onChange((s) => ({ ...s, height: Math.max(0.1, Number(e.target.value) || 1) }))
-            }
+            min={sizeLimits.min}
+            max={sizeLimits.max}
+            onCommit={(v) => v !== null && onChange((s) => ({ ...s, height: v }))}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
           />
         </label>
@@ -94,34 +94,34 @@ export function CustomSpecFields({
 
         <label className="space-y-1">
           <span className="text-xs font-medium text-slate-700">Min KB (opt)</span>
-          <input
-            type="number"
+          <NumberField
+            value={customSpec.minKB}
             min={0}
+            max={MAX_IMAGE_KB}
+            allowEmpty
             placeholder="None"
-            value={customSpec.minKB ?? ''}
-            onChange={(e) =>
-              onChange((s) => ({
-                ...s,
-                minKB: e.target.value === '' ? null : Math.max(0, Number(e.target.value)),
-              }))
-            }
+            onCommit={(v) => onChange((s) => ({ ...s, minKB: v }))}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
           />
         </label>
 
         <label className="space-y-1">
           <span className="text-xs font-medium text-slate-700">Max KB</span>
-          <input
-            type="number"
-            min={1}
+          <NumberField
             value={customSpec.maxKB}
-            onChange={(e) =>
-              onChange((s) => ({ ...s, maxKB: Math.max(1, Number(e.target.value) || 50) }))
-            }
+            min={1}
+            max={MAX_IMAGE_KB}
+            onCommit={(v) => v !== null && onChange((s) => ({ ...s, maxKB: v }))}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
           />
         </label>
       </div>
+
+      {minAboveMax && (
+        <p className="mt-2 text-xs font-medium text-amber-800">
+          Min KB is higher than Max KB, so {customSpec.maxKB} KB is used for both.
+        </p>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-slate-700">Output Format:</span>

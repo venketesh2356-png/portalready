@@ -9,6 +9,7 @@ import { ImagesToPdfTab } from './components/ImagesToPdfTab';
 import { FaqSection } from './components/FaqSection';
 import { BRAND } from './config/brand';
 import { findPresetById, isPdfPreset } from './data/presets';
+import { parseUrlState } from './lib/urlState';
 import type { PortalPreset, WorkspaceTab } from './types/portal';
 
 const TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string; icon: typeof ImageIcon }> = [
@@ -18,71 +19,8 @@ const TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string; icon: t
   { id: 'images-to-pdf', label: 'Images to PDF', shortLabel: 'Img→PDF', icon: Images },
 ];
 
-function getInitialStateFromUrl(): {
-  tab: WorkspaceTab;
-  presetId: string;
-  pdfPresetId: string | null;
-  pdfTargetKB: number | null;
-  pdfGrayscale: boolean | undefined;
-  pdfPresetLabel: string | null;
-} {
-  const params = new URLSearchParams(window.location.search);
-  const presetParam = params.get('preset');
-  const tabParam = params.get('tab');
-
-  if (presetParam === 'custom') {
-    return {
-      tab: 'photo',
-      presetId: 'custom',
-      pdfPresetId: null,
-      pdfTargetKB: null,
-      pdfGrayscale: undefined,
-      pdfPresetLabel: null,
-    };
-  }
-
-  const matched = findPresetById(presetParam);
-  if (matched) {
-    if (isPdfPreset(matched)) {
-      return {
-        tab: 'pdf',
-        presetId: 'upsc-photo',
-        pdfPresetId: matched.id,
-        pdfTargetKB: matched.maxKB,
-        pdfGrayscale: matched.defaultGrayscale,
-        pdfPresetLabel: matched.label,
-      };
-    }
-    return {
-      tab: tabParam === 'batch' ? 'batch' : 'photo',
-      presetId: matched.id,
-      pdfPresetId: null,
-      pdfTargetKB: null,
-      pdfGrayscale: undefined,
-      pdfPresetLabel: null,
-    };
-  }
-
-  const validTab: WorkspaceTab =
-    tabParam === 'pdf' ||
-    tabParam === 'images-to-pdf' ||
-    tabParam === 'batch' ||
-    tabParam === 'photo'
-      ? tabParam
-      : 'photo';
-
-  return {
-    tab: validTab,
-    presetId: 'upsc-photo',
-    pdfPresetId: null,
-    pdfTargetKB: null,
-    pdfGrayscale: undefined,
-    pdfPresetLabel: null,
-  };
-}
-
 export function App() {
-  const initial = getInitialStateFromUrl();
+  const [initial] = useState(() => parseUrlState(window.location.search));
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initial.tab);
   const [selectedPresetId, setSelectedPresetId] = useState<string>(initial.presetId);
   const [pdfPresetState, setPdfPresetState] = useState<{
@@ -90,11 +28,14 @@ export function App() {
     targetKB: number | null;
     grayscale: boolean | undefined;
     label: string | null;
+    /** Changes on every pick, so choosing the same preset again re-applies it */
+    pickCount: number;
   }>({
     id: initial.pdfPresetId,
     targetKB: initial.pdfTargetKB,
     grayscale: initial.pdfGrayscale,
     label: initial.pdfPresetLabel,
+    pickCount: 0,
   });
 
   // Update dynamic document.title, meta description, and shareable URL query param
@@ -162,12 +103,13 @@ export function App() {
 
   const handleSelectPreset = useCallback((preset: PortalPreset) => {
     if (isPdfPreset(preset)) {
-      setPdfPresetState({
+      setPdfPresetState((prev) => ({
         id: preset.id,
         targetKB: preset.maxKB,
         grayscale: preset.defaultGrayscale,
         label: preset.label,
-      });
+        pickCount: prev.pickCount + 1,
+      }));
       setActiveTab('pdf');
       return;
     }
@@ -269,6 +211,7 @@ export function App() {
             presetTargetKB={pdfPresetState.targetKB}
             presetGrayscale={pdfPresetState.grayscale}
             presetLabel={pdfPresetState.label}
+            presetPickCount={pdfPresetState.pickCount}
           />
         </div>
 

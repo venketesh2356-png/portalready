@@ -155,11 +155,16 @@ const MIN_Q = 0.05;
 const MAX_Q = 0.90;
 const QUALITY_SEARCH_STEPS = 8;
 
-/** Extracts a 1:1 text readability crop from the top-center content area of page 1. */
-function makeReadabilityCropDataUrl(sourceCanvas: HTMLCanvasElement): string | null {
+/**
+ * Extracts a 1:1 text readability crop from the top-center content area of page 1.
+ * Decodes the JPEG that was really embedded, so compression damage is visible.
+ */
+async function makeReadabilityCropDataUrl(jpegBytes: Uint8Array): Promise<string | null> {
+  let source: ImageBitmap | null = null;
   try {
-    const srcW = sourceCanvas.width;
-    const srcH = sourceCanvas.height;
+    source = await createImageBitmap(new Blob([jpegBytes as BlobPart], { type: 'image/jpeg' }));
+    const srcW = source.width;
+    const srcH = source.height;
     if (srcW < 80 || srcH < 80) return null;
     const cropW = Math.min(srcW, 440);
     const cropH = Math.min(srcH, 180);
@@ -171,13 +176,16 @@ function makeReadabilityCropDataUrl(sourceCanvas: HTMLCanvasElement): string | n
     crop.height = actualH;
     const ctx = crop.getContext('2d');
     if (!ctx) return null;
-    ctx.drawImage(sourceCanvas, sx, sy, cropW, actualH, 0, 0, cropW, actualH);
-    const url = crop.toDataURL('image/jpeg', 0.9);
+    ctx.drawImage(source, sx, sy, cropW, actualH, 0, 0, cropW, actualH);
+    // PNG so the preview adds no blur of its own
+    const url = crop.toDataURL('image/png');
     crop.width = 0;
     crop.height = 0;
     return url;
   } catch {
     return null;
+  } finally {
+    source?.close();
   }
 }
 
@@ -399,7 +407,7 @@ export async function compressPagesToTargetPdf(
           finalDpi: actualDpi,
           finalQuality: Math.round(verifyQ * 100) / 100,
           previewDataUrl: jpegBytesToDataUrl(verifyInputs[0].jpegBytes),
-          previewCropDataUrl: canvases[0] ? makeReadabilityCropDataUrl(canvases[0].canvas) : null,
+          previewCropDataUrl: await makeReadabilityCropDataUrl(verifyInputs[0].jpegBytes),
           reachedTarget: true,
           lowReadabilityWarning,
           targetKB,
@@ -430,6 +438,7 @@ export async function compressPagesToTargetPdf(
       finalDpi: bestFallback.dpi,
       finalQuality: Math.round(bestFallback.quality * 100) / 100,
       previewDataUrl: jpegBytesToDataUrl(bestFallback.firstPageJpeg),
+      previewCropDataUrl: await makeReadabilityCropDataUrl(bestFallback.firstPageJpeg),
       reachedTarget: false,
       lowReadabilityWarning: true,
       targetKB,

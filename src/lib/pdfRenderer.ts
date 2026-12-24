@@ -2,6 +2,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { applyDocumentGrayscale, createCanvas } from './imageEngine';
 import { createDecoderFactory } from './pdfImageDecoders';
+import { countTextVisibility } from './pdfTextVisibility';
 
 // Bundle worker locally — zero CDN requests, 100% offline/CSP compliant
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
@@ -18,6 +19,10 @@ export interface LoadedPdfInfo {
   pageSizesPt: Array<{ widthPt: number; heightPt: number }>;
   /** True when pages contain selectable digital vector text (not just scanned images) */
   hasSelectableText: boolean;
+  /** True when that text is only an invisible search layer over a scanned picture */
+  textIsOcrLayer: boolean;
+  /** Opens without a password but is locked against editing */
+  isEditLocked: boolean;
 }
 
 export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
@@ -46,6 +51,8 @@ export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
 
     const pageSizesPt: Array<{ widthPt: number; heightPt: number }> = [];
     let sampledTextChars = 0;
+    let visibleLetters = 0;
+    let invisibleLetters = 0;
     const textSamplePages = Math.min(pageCount, 5);
 
     for (let p = 1; p <= pageCount; p++) {
@@ -56,10 +63,18 @@ export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
       if (p <= textSamplePages && sampledTextChars < 60) {
         try {
           const content = await page.getTextContent();
+          let pageChars = 0;
           for (const item of content.items) {
             if ('str' in item && item.str) {
-              sampledTextChars += item.str.trim().length;
+              pageChars += item.str.trim().length;
             }
+          }
+          sampledTextChars += pageChars;
+          if (pageChars > 0) {
+            const opList = await page.getOperatorList();
+            const letters = countTextVisibility(opList.fnArray, opList.argsArray, pdfjsLib.OPS);
+            visibleLetters += letters.visible;
+            invisibleLetters += letters.invisible;
           }
         } catch {
           // Ignore text extraction edge cases
@@ -68,12 +83,17 @@ export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
       page.cleanup();
     }
 
+    const { info } = await doc.getMetadata();
+    const isEditLocked = Boolean((info as { EncryptFilterName?: string | null }).EncryptFilterName);
+
     return {
       doc,
       destroy,
       pageCount,
       pageSizesPt,
       hasSelectableText: sampledTextChars >= 40,
+      textIsOcrLayer: invisibleLetters > visibleLetters,
+      isEditLocked,
     };
   } catch (err: unknown) {
     const name = err instanceof Error ? err.name : '';

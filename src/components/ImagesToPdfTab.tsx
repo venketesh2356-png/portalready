@@ -11,6 +11,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { DropZone } from './DropZone';
+import { NumberField } from './NumberField';
 import { StatusCard } from './StatusCard';
 import { PDF_TARGET_PRESETS } from '../data/presets';
 import { triggerBlobDownload } from '../lib/download';
@@ -450,14 +451,14 @@ export function ImagesToPdfTab() {
               <label htmlFor="imgpdf-custom-kb" className="text-xs font-medium text-slate-700">
                 Custom Max Size (KB):
               </label>
-              <input
+              <NumberField
                 id="imgpdf-custom-kb"
-                type="number"
+                integer
                 min={10}
                 max={20480}
                 value={customKB}
-                onChange={(e) => {
-                  setCustomKB(Math.max(10, Number(e.target.value) || 300));
+                onCommit={(v) => {
+                  if (v !== null) setCustomKB(v);
                   invalidateResult();
                 }}
                 className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900"

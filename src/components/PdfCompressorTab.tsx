@@ -13,6 +13,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { DropZone } from './DropZone';
+import { NumberField } from './NumberField';
 import { StatusCard } from './StatusCard';
 import { PDF_TARGET_PRESETS } from '../data/presets';
 import { triggerBlobDownload } from '../lib/download';
@@ -35,12 +36,15 @@ interface PdfCompressorTabProps {
   presetTargetKB?: number | null;
   presetGrayscale?: boolean;
   presetLabel?: string | null;
+  /** Increases on every preset pick, including picking the same one again */
+  presetPickCount?: number;
 }
 
 export function PdfCompressorTab({
   presetTargetKB,
   presetGrayscale,
   presetLabel,
+  presetPickCount = 0,
 }: PdfCompressorTabProps) {
   const [file, setFile] = useState<File | null>(null);
   const [pdfInfo, setPdfInfo] = useState<LoadedPdfInfo | null>(null);
@@ -79,7 +83,7 @@ export function PdfCompressorTab({
     if (presetGrayscale !== undefined) {
       setGrayscale(presetGrayscale);
     }
-  }, [presetTargetKB, presetGrayscale]);
+  }, [presetTargetKB, presetGrayscale, presetPickCount]);
 
   useEffect(() => {
     return () => {
@@ -98,6 +102,11 @@ export function PdfCompressorTab({
       : Number(selectedTargetMode);
 
   const { maxBytes: targetMaxBytes } = computeSafeBounds(null, targetKB);
+  const textIsOcrLayer = Boolean(pdfInfo?.textIsOcrLayer);
+  // Smart Mode edits the PDF in place, which an edit-locked file does not allow
+  const smartModeBlocked = Boolean(
+    pdfInfo?.isEditLocked && pdfInfo.hasSelectableText && compressionMode === 'smart',
+  );
   const alreadyUnderLimit = Boolean(file && file.size <= targetMaxBytes);
   const pageCount = pdfInfo?.pageCount ?? 0;
   const kbPerPage = pageCount > 0 ? targetKB / pageCount : targetKB;
@@ -254,6 +263,7 @@ export function PdfCompressorTab({
           warnings: gsRes.warnings,
           originalBytes: gsRes.originalBytes,
           preservedVectorText: pdfInfo.hasSelectableText,
+          textIsOcrLayer: pdfInfo.textIsOcrLayer,
           engineUsed: 'deep',
           ghostscriptTier: gsRes.tierLabel,
         });
@@ -266,9 +276,14 @@ export function PdfCompressorTab({
         const smart = await optimizePdfPreservingText(file, {
           targetKB,
           grayscale,
+          textIsOcrLayer: pdfInfo.textIsOcrLayer,
           onProgress: (p) => setProgress(p),
           signal: controller.signal,
         });
+        // Scanned letters are pixels, so show how they look after compression
+        const preview = pdfInfo.textIsOcrLayer
+          ? await renderBlobPreview(smart.blob, file.name)
+          : { full: null, crop: null };
         if (controller.signal.aborted) return;
 
         setResult({
@@ -278,14 +293,15 @@ export function PdfCompressorTab({
           pageCount: smart.pageCount,
           finalDpi: 0,
           finalQuality: 1,
-          previewDataUrl: null,
-          previewCropDataUrl: null,
+          previewDataUrl: preview.full,
+          previewCropDataUrl: preview.crop,
           reachedTarget: smart.reachedTarget,
           lowReadabilityWarning: false,
           targetMaxBytes: smart.targetMaxBytes,
           warnings: smart.warnings,
           originalBytes: smart.originalBytes,
           preservedVectorText: true,
+          textIsOcrLayer: pdfInfo.textIsOcrLayer,
           engineUsed: 'smart',
           imagesOptimized: smart.imagesOptimized,
           imagesFound: smart.imagesFound,
@@ -357,7 +373,7 @@ export function PdfCompressorTab({
               1. Pick Target PDF Size &amp; Quality Mode
             </h2>
             <p className="text-xs text-slate-600">
-              {presetLabel
+              {presetLabel && targetKB === presetTargetKB
                 ? `Preset active: ${presetLabel}`
                 : 'Smart Mode preserves razor-sharp searchable text on digital PDFs and shrinks only heavy images.'}
             </p>
@@ -422,14 +438,14 @@ export function PdfCompressorTab({
             <label htmlFor="pdf-custom-kb" className="text-xs font-medium text-slate-700">
               Custom Max Size (KB):
             </label>
-            <input
+            <NumberField
               id="pdf-custom-kb"
-              type="number"
+              integer
               min={10}
               max={20480}
               value={customKB}
-              onChange={(e) => {
-                setCustomKB(Math.max(10, Number(e.target.value) || 200));
+              onCommit={(v) => {
+                if (v !== null) setCustomKB(v);
                 setResult(null);
               }}
               className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900"
@@ -588,7 +604,11 @@ export function PdfCompressorTab({
                   <span className="font-semibold text-slate-800">{formatKB(file.size)}</span>
                   {' • '}
                   <span className="font-medium text-blue-700">
-                    {pdfInfo?.hasSelectableText ? 'Digital text detected' : 'Scanned / image PDF'}
+                    {!pdfInfo?.hasSelectableText
+                      ? 'Scanned / image PDF'
+                      : textIsOcrLayer
+                        ? 'Scan with searchable text'
+                        : 'Digital text detected'}
                   </span>
                 </p>
               </div>
@@ -602,7 +622,7 @@ export function PdfCompressorTab({
                   <p className="leading-relaxed">
                     <strong>Tight budget:</strong> {targetKB} KB across {pageCount} pages is only{' '}
                     <strong>{kbPerPage.toFixed(1)} KB/page</strong>.{' '}
-                    {pdfInfo?.hasSelectableText && compressionMode !== 'raster'
+                    {pdfInfo?.hasSelectableText && !textIsOcrLayer && compressionMode !== 'raster'
                       ? `${compressionMode === 'deep' ? 'Deep Compress' : 'Fast Smart Mode'} keeps vector text razor-sharp (not blurry).`
                       : 'Small text may look blurry at this limit — raising the target helps keep letters sharp.'}
                   </p>
@@ -647,8 +667,37 @@ export function PdfCompressorTab({
               </div>
             )}
 
+            {smartModeBlocked && !isCompressing && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-xs text-amber-950">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                  <p className="leading-relaxed">
+                    <strong>This PDF is locked against editing,</strong> so Fast Smart Mode can&rsquo;t
+                    change it. These modes make a new copy instead, and the copy won&rsquo;t have the lock.
+                  </p>
+                </div>
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => void runCompress('deep')}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-800"
+                  >
+                    <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                    {textIsOcrLayer ? 'Deep Compress (stays searchable)' : 'Deep Compress (text stays sharp)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void runCompress('raster')}
+                    className="inline-flex items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-semibold text-amber-900 hover:bg-amber-50"
+                  >
+                    Force Smaller (Raster)
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Action / Progress */}
-            {isCompressing ? (
+            {smartModeBlocked && !isCompressing ? null : isCompressing ? (
               <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-900 sm:text-sm">
@@ -680,7 +729,7 @@ export function PdfCompressorTab({
                 {compressionMode === 'deep'
                   ? `Deep Compress PDF (Ghostscript · Target ≤ ${targetKB} KB)`
                   : compressionMode === 'smart' && pdfInfo?.hasSelectableText
-                    ? `Optimize PDF (Keep Text Sharp · Target ≤ ${targetKB} KB)`
+                    ? `Optimize PDF (Keep Text ${textIsOcrLayer ? 'Searchable' : 'Sharp'} · Target ≤ ${targetKB} KB)`
                     : `Compress PDF to ≤ ${targetKB} KB`}
               </button>
             )}
@@ -714,16 +763,23 @@ export function PdfCompressorTab({
               }
               headline={
                 result.preservedVectorText && result.reachedTarget
-                  ? 'Compressed cleanly — vector text kept razor-sharp!'
+                  ? result.textIsOcrLayer
+                    ? 'Compressed under target — searchable text kept'
+                    : 'Compressed cleanly — vector text kept razor-sharp!'
                   : result.preservedVectorText && !result.reachedTarget
-                    ? `Text kept sharp at ${formatKB(result.bytes)} (above ${result.targetKB} KB)`
+                    ? `Text kept ${result.textIsOcrLayer ? 'searchable' : 'sharp'} at ${formatKB(result.bytes)} (above ${result.targetKB} KB)`
                     : !result.reachedTarget
                       ? `Could not fit strictly under ${result.targetKB} KB`
                       : result.lowReadabilityWarning
                         ? 'Compressed under target — review text zoom'
                         : 'Compressed cleanly under target limit'
               }
-              detail={result.warnings[0]}
+              detail={
+                result.warnings[0] ??
+                (result.textIsOcrLayer
+                  ? 'This is a scan, so the letters are part of the page picture. Check them in the preview.'
+                  : undefined)
+              }
               filename={resultFilename}
               onDownload={() => triggerBlobDownload(result.blob, resultFilename)}
               finalBytes={result.bytes}
@@ -756,7 +812,9 @@ export function PdfCompressorTab({
                   ? [
                       'Ghostscript pdfwrite',
                       result.preservedVectorText
-                        ? 'Vector text sharp (∞ DPI)'
+                        ? result.textIsOcrLayer
+                          ? 'Searchable text kept'
+                          : 'Vector text sharp (∞ DPI)'
                         : `${result.finalDpi} DPI`,
                       ...(result.preservedVectorText
                         ? [`Images ≤ ${result.finalDpi} DPI`]
@@ -764,7 +822,9 @@ export function PdfCompressorTab({
                     ]
                   : [
                       result.preservedVectorText
-                        ? 'Vector text sharp (∞ DPI)'
+                        ? result.textIsOcrLayer
+                          ? 'Searchable text kept'
+                          : 'Vector text sharp (∞ DPI)'
                         : `${result.finalDpi} DPI`,
                       ...(result.preservedVectorText
                         ? result.imagesOptimized !== undefined
@@ -792,7 +852,11 @@ export function PdfCompressorTab({
                 },
                 {
                   label: 'Text Quality',
-                  value: result.preservedVectorText ? 'Sharp (Vector)' : `${result.finalDpi} DPI`,
+                  value: !result.preservedVectorText
+                    ? `${result.finalDpi} DPI`
+                    : result.textIsOcrLayer
+                      ? 'Scanned'
+                      : 'Sharp (Vector)',
                   sublabel: result.preservedVectorText
                     ? 'Searchable text intact'
                     : `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}`,
@@ -800,6 +864,60 @@ export function PdfCompressorTab({
               ]}
             />
           </div>
+
+          {result.previewDataUrl && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-5">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-700">
+                  Page 1 Readability Preview
+                </p>
+                {result.previewCropDataUrl && (
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewZoom('full')}
+                      className={[
+                        'rounded-md px-2 py-0.5 transition-colors',
+                        previewZoom === 'full' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600',
+                      ].join(' ')}
+                    >
+                      Full
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewZoom('crop')}
+                      className={[
+                        'inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 transition-colors',
+                        previewZoom === 'crop' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600',
+                      ].join(' ')}
+                    >
+                      <ZoomIn className="h-2.5 w-2.5" aria-hidden="true" />
+                      100% Zoom
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3">
+                <img
+                  src={
+                    previewZoom === 'crop' && result.previewCropDataUrl
+                      ? result.previewCropDataUrl
+                      : result.previewDataUrl
+                  }
+                  alt={
+                    previewZoom === 'crop'
+                      ? 'Compressed PDF page 1 100% text sharpness crop'
+                      : 'Compressed PDF page 1 preview'
+                  }
+                  className={
+                    previewZoom === 'crop'
+                      ? 'max-h-56 w-auto rounded-sm border border-slate-300 bg-white shadow-sm'
+                      : 'max-h-60 w-auto rounded-sm bg-white shadow-sm'
+                  }
+                />
+              </div>
+            </div>
+          )}
 
           {result.sizeBreakdown && (
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-12">
@@ -859,60 +977,6 @@ export function PdfCompressorTab({
                       : 'XRef & objects'}
                   </p>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {result.previewDataUrl && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-5">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-slate-700">
-                  Page 1 Readability Preview
-                </p>
-                {result.previewCropDataUrl && (
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewZoom('full')}
-                      className={[
-                        'rounded-md px-2 py-0.5 transition-colors',
-                        previewZoom === 'full' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600',
-                      ].join(' ')}
-                    >
-                      Full
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewZoom('crop')}
-                      className={[
-                        'inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 transition-colors',
-                        previewZoom === 'crop' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600',
-                      ].join(' ')}
-                    >
-                      <ZoomIn className="h-2.5 w-2.5" aria-hidden="true" />
-                      100% Zoom
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3">
-                <img
-                  src={
-                    previewZoom === 'crop' && result.previewCropDataUrl
-                      ? result.previewCropDataUrl
-                      : result.previewDataUrl
-                  }
-                  alt={
-                    previewZoom === 'crop'
-                      ? 'Compressed PDF page 1 100% text sharpness crop'
-                      : 'Compressed PDF page 1 preview'
-                  }
-                  className={
-                    previewZoom === 'crop'
-                      ? 'max-h-56 w-auto rounded-sm border border-slate-300 bg-white shadow-sm'
-                      : 'max-h-60 w-auto rounded-sm bg-white shadow-sm'
-                  }
-                />
               </div>
             </div>
           )}

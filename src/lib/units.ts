@@ -2,6 +2,7 @@ import type { CustomImageSpec, DimensionUnit, ImagePreset, ResolvedImageSpec } f
 
 const MM_PER_INCH = 25.4;
 const CM_PER_INCH = 2.54;
+const MAX_IMAGE_EDGE_PX = 6000;
 
 export function toPixels(value: number, unit: DimensionUnit, dpi: number): number {
   if (!Number.isFinite(value) || value <= 0) return 1;
@@ -45,9 +46,17 @@ export function resolvePresetImageSpec(preset: ImagePreset): ResolvedImageSpec {
   };
 }
 
+/** Smallest and largest side a custom image may have, in the chosen unit. */
+export function customSizeLimits(unit: DimensionUnit, dpi: number): { min: number; max: number } {
+  if (unit === 'px') return { min: 1, max: MAX_IMAGE_EDGE_PX };
+  const perInch = unit === 'mm' ? MM_PER_INCH : unit === 'cm' ? CM_PER_INCH : 1;
+  return { min: 0.1, max: Math.floor((MAX_IMAGE_EDGE_PX / dpi) * perInch * 10) / 10 };
+}
+
 export function resolveCustomImageSpec(spec: CustomImageSpec): ResolvedImageSpec {
-  const safeWidth = Math.max(1, spec.width || 1);
-  const safeHeight = Math.max(1, spec.height || 1);
+  // Physical sizes below 1 (e.g. 0.8 in) are valid; toPixels already guarantees 1 px
+  const safeWidth = spec.width > 0 ? spec.width : 1;
+  const safeHeight = spec.height > 0 ? spec.height : 1;
   const safeDpi = Math.max(36, Math.min(1200, Math.round(spec.dpi || 200)));
   const maxKB = Math.max(1, spec.maxKB || 100);
   const minKB = spec.minKB && spec.minKB > 0 ? Math.min(spec.minKB, maxKB) : null;
@@ -57,8 +66,8 @@ export function resolveCustomImageSpec(spec: CustomImageSpec): ResolvedImageSpec
     label: 'Custom Size',
     filenameSlug: 'custom-photo',
     role: 'photo',
-    widthPx: Math.min(6000, toPixels(safeWidth, spec.unit, safeDpi)),
-    heightPx: Math.min(6000, toPixels(safeHeight, spec.unit, safeDpi)),
+    widthPx: Math.min(MAX_IMAGE_EDGE_PX, toPixels(safeWidth, spec.unit, safeDpi)),
+    heightPx: Math.min(MAX_IMAGE_EDGE_PX, toPixels(safeHeight, spec.unit, safeDpi)),
     dpi: safeDpi,
     minKB,
     maxKB,

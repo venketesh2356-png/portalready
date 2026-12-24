@@ -1,7 +1,8 @@
 import { PDFDocument } from 'pdf-lib';
 import { BRAND } from '../config/brand';
 import type { PdfCompressionResult, PdfPageFit, PdfProgress } from '../types/portal';
-import { canvasToJpegBytes, scaleCanvasHighQuality } from './imageEngine';
+import { canvasToBlob, releaseCanvas } from './imageEngine';
+import { fitPagesToBudget, type EncodedPage } from './pageBudget';
 import { computeSafeBounds } from './units';
 
 export const A4_WIDTH_PT = 595.28;
@@ -153,7 +154,8 @@ export interface CompressPdfOptions {
 const DPI_LADDER = [180, 150, 120, 96, 72, 60, 48] as const;
 const MIN_Q = 0.05;
 const MAX_Q = 0.90;
-const QUALITY_SEARCH_STEPS = 8;
+/** First pass tries these; later passes narrow down between two neighbours */
+const COARSE_QUALITIES = [MIN_Q, 0.18, 0.32, 0.48, 0.64, 0.78, MAX_Q] as const;
 
 /**
  * Extracts a 1:1 text readability crop from the top-center content area of page 1.
@@ -230,40 +232,14 @@ export async function compressPagesToTargetPdf(
   // Conservative PDF structural overhead estimate for fast feasibility gating
   const estimatedOverhead = 1400 + totalPages * 720;
 
-  // Render at highest DPI once and reuse downscaled canvases when page count is manageable
-  const canReuseBaseCanvases = totalPages <= 8;
-  const baseCache: { items: Array<{ canvas: HTMLCanvasElement; dpi: number }> | null } = {
-    items: null,
-  };
-
-  let bestFallback: {
-    pdfBytes: Uint8Array;
-    dpi: number;
-    quality: number;
-    firstPageJpeg: Uint8Array;
-  } | null = null;
-
-  try {
-    const getCanvasesForDpi = async (
-      dpi: number,
-    ): Promise<Array<{ canvas: HTMLCanvasElement; effectiveDpi: number }>> => {
-      if (canReuseBaseCanvases && baseCache.items) {
-        return baseCache.items.map(({ canvas, dpi: baseDpi }) => {
-          if (dpi >= baseDpi) {
-            return { canvas, effectiveDpi: baseDpi };
-          }
-          const factor = dpi / baseDpi;
-          const nextW = Math.max(40, Math.round(canvas.width * factor));
-          const nextH = Math.max(40, Math.round(canvas.height * factor));
-          return {
-            canvas: scaleCanvasHighQuality(canvas, nextW, nextH, '#ffffff'),
-            effectiveDpi: dpi,
-          };
-        });
-      }
-
-      const rendered: Array<{ canvas: HTMLCanvasElement; effectiveDpi: number }> = [];
-      for (let i = 0; i < totalPages; i++) {
+  /** Pages are rendered, encoded and released one at a time, so memory stays flat. */
+  const fitAtDpi = async (dpi: number, qualities: readonly number[], maxBytes: number) => {
+    let effectiveDpi = Infinity;
+    const fit = await fitPagesToBudget<HTMLCanvasElement>({
+      pageCount: totalPages,
+      maxBytes,
+      qualities,
+      renderPage: async (i) => {
         checkAborted(signal);
         onProgress?.({
           stage: 'rendering',
@@ -272,189 +248,138 @@ export async function compressPagesToTargetPdf(
           dpi,
           message: `Compressing page ${i + 1} of ${totalPages} (${dpi} DPI)...`,
         });
-        const item = await sources[i].renderAtDpi(dpi, signal);
-        rendered.push(item);
-      }
-
-      if (canReuseBaseCanvases && !baseCache.items) {
-        baseCache.items = rendered.map((r) => ({ canvas: r.canvas, dpi: r.effectiveDpi }));
-      }
-      return rendered;
-    };
-
-    const encodeAllPages = async (
-      canvases: Array<{ canvas: HTMLCanvasElement; effectiveDpi: number }>,
-      quality: number,
-    ): Promise<{ inputs: PdfJpegPageInput[]; totalJpegBytes: number }> => {
-      const inputs: PdfJpegPageInput[] = [];
-      let totalJpegBytes = 0;
-      for (let i = 0; i < canvases.length; i++) {
+        const page = await sources[i].renderAtDpi(dpi, signal);
+        effectiveDpi = Math.min(effectiveDpi, page.effectiveDpi);
+        return page.canvas;
+      },
+      encode: (canvas, quality) => {
         checkAborted(signal);
-        const jpegBytes = await canvasToJpegBytes(canvases[i].canvas, quality);
-        totalJpegBytes += jpegBytes.length;
-        inputs.push({
-          jpegBytes,
-          width: canvases[i].canvas.width,
-          height: canvases[i].canvas.height,
-          pageWidthPt: sources[i].pageWidthPt,
-          pageHeightPt: sources[i].pageHeightPt,
-        });
-      }
-      return { inputs, totalJpegBytes };
-    };
+        return canvasToBlob(canvas, 'image/jpeg', quality);
+      },
+      release: releaseCanvas,
+    });
+    return fit && { ...fit, effectiveDpi };
+  };
 
-    for (const dpi of DPI_LADDER) {
-      checkAborted(signal);
-      const canvases = await getCanvasesForDpi(dpi);
-      const actualDpi = canvases.length > 0 ? Math.min(...canvases.map((c) => c.effectiveDpi)) : dpi;
-
-      onProgress?.({
-        stage: 'optimizing',
-        currentPage: totalPages,
-        totalPages,
-        dpi: actualDpi,
-        message: `Optimizing quality at ${actualDpi} DPI...`,
+  const assemble = async (pages: EncodedPage[]) => {
+    const inputs: PdfJpegPageInput[] = [];
+    for (let i = 0; i < pages.length; i++) {
+      inputs.push({
+        jpegBytes: new Uint8Array(await pages[i].blob.arrayBuffer()),
+        width: pages[i].width,
+        height: pages[i].height,
+        pageWidthPt: sources[i].pageWidthPt,
+        pageHeightPt: sources[i].pageHeightPt,
       });
+    }
+    return {
+      pdfBytes: await buildPdfFromJpegs(inputs, { pageFit, marginPt, title }),
+      firstPageJpeg: inputs[0].jpegBytes,
+    };
+  };
 
-      // Fast feasibility check at minimum quality
-      const floorPass = await encodeAllPages(canvases, MIN_Q);
-      if (floorPass.totalJpegBytes + estimatedOverhead > targetMaxBytes) {
-        // Keep the smallest seen fallback in case even 48 DPI cannot hit the target
-        if (dpi === DPI_LADDER[DPI_LADDER.length - 1]) {
-          const fallbackBytes = await buildPdfFromJpegs(floorPass.inputs, { pageFit, marginPt, title });
-          bestFallback = {
-            pdfBytes: fallbackBytes,
-            dpi: actualDpi,
-            quality: MIN_Q,
-            firstPageJpeg: floorPass.inputs[0].jpegBytes,
-          };
-        }
+  for (const dpi of DPI_LADDER) {
+    let pageBudget = targetMaxBytes - estimatedOverhead;
+    let fit = await fitAtDpi(dpi, COARSE_QUALITIES, pageBudget);
+    if (!fit) continue;
+
+    // Use up leftover room by trying qualities between the best fit and the next step
+    for (let round = 0; round < (totalPages <= 8 ? 2 : 1); round++) {
+      const upper: number | null = fit.nextQuality;
+      if (upper === null || fit.totalBytes >= pageBudget * 0.97) break;
+      const lower: number = fit.quality;
+      const between: number[] = [1, 2, 3].map((n) => lower + ((upper - lower) * n) / 4);
+      const finer = await fitAtDpi(dpi, between, pageBudget);
+      if (!finer) {
+        fit = { ...fit, nextQuality: between[0] };
         continue;
       }
+      fit = { ...finer, nextQuality: finer.nextQuality ?? upper };
+    }
 
-      // Check crisp ceiling first; if it fits, assemble immediately for maximum sharpness
-      const ceilPass = await encodeAllPages(canvases, MAX_Q);
-      let chosenQuality = MIN_Q;
-      let chosenPass = floorPass;
+    onProgress?.({
+      stage: 'assembling',
+      currentPage: totalPages,
+      totalPages,
+      dpi: fit.effectiveDpi,
+      message: `Building final PDF (${fit.effectiveDpi} DPI)...`,
+    });
+    let { pdfBytes: assembled, firstPageJpeg } = await assemble(fit.pages);
 
-      if (ceilPass.totalJpegBytes + estimatedOverhead <= targetMaxBytes) {
-        chosenQuality = MAX_Q;
-        chosenPass = ceilPass;
-      } else {
-        let lo = MIN_Q;
-        let hi = MAX_Q;
-        for (let step = 0; step < QUALITY_SEARCH_STEPS; step++) {
-          checkAborted(signal);
-          const mid = (lo + hi) / 2;
-          const trial = await encodeAllPages(canvases, mid);
-          if (trial.totalJpegBytes + estimatedOverhead <= targetMaxBytes) {
-            chosenPass = trial;
-            chosenQuality = mid;
-            lo = mid;
-          } else {
-            hi = mid;
-          }
-          if (targetMaxBytes - (chosenPass.totalJpegBytes + estimatedOverhead) < Math.max(1024, targetMaxBytes * 0.015)) {
-            break;
-          }
-        }
+    // Exact byte verification in case the PDF wrapper was larger than estimated
+    for (let attempt = 0; assembled.length > targetMaxBytes && attempt < 3; attempt++) {
+      pageBudget -= assembled.length - targetMaxBytes + 256;
+      const smaller = await fitAtDpi(
+        dpi,
+        COARSE_QUALITIES.filter((q) => q <= (fit?.quality ?? MAX_Q)),
+        pageBudget,
+      );
+      if (!smaller) break;
+      fit = smaller;
+      ({ pdfBytes: assembled, firstPageJpeg } = await assemble(fit.pages));
+    }
+    const actualDpi = fit.effectiveDpi;
+    const verifyQ = fit.quality;
+
+    if (assembled.length <= targetMaxBytes) {
+      const warnings: string[] = [];
+      const lowReadabilityWarning = actualDpi < 100 || verifyQ < 0.28;
+      if (actualDpi < 72) {
+        warnings.push(
+          `Resolution dropped to ${actualDpi} DPI across ${totalPages} pages (~${(targetKB / totalPages).toFixed(1)} KB/page) — small text will look blurry. Try "Keep Text Sharp (Smart Mode)" or raise the target size.`,
+        );
+      } else if (actualDpi < 100) {
+        warnings.push(
+          `Compressed at ${actualDpi} DPI (~${(targetKB / totalPages).toFixed(1)} KB/page). Inspect the "Text Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.`,
+        );
+      } else if (verifyQ < 0.28) {
+        warnings.push(
+          'Heavy JPEG compression was required to fit under this limit. Inspect the "Text Zoom" preview below to confirm text is crisp enough.',
+        );
       }
 
-      // Assemble real pdf-lib document and verify exact final byte count
-      onProgress?.({
-        stage: 'assembling',
-        currentPage: totalPages,
-        totalPages,
-        dpi: actualDpi,
-        message: `Building final PDF (${actualDpi} DPI)...`,
-      });
-
-      let assembled = await buildPdfFromJpegs(chosenPass.inputs, { pageFit, marginPt, title });
-      let verifyQ = chosenQuality;
-      let verifyInputs = chosenPass.inputs;
-
-      // Exact byte verification micro-loop in case actual PDF wrapper exceeded estimate
-      let attempts = 0;
-      while (assembled.length > targetMaxBytes && verifyQ > MIN_Q && attempts < 6) {
-        attempts += 1;
-        verifyQ = Math.max(MIN_Q, verifyQ - 0.04 * attempts);
-        const retry = await encodeAllPages(canvases, verifyQ);
-        verifyInputs = retry.inputs;
-        assembled = await buildPdfFromJpegs(verifyInputs, { pageFit, marginPt, title });
-      }
-
-      if (assembled.length <= targetMaxBytes) {
-        const warnings: string[] = [];
-        const lowReadabilityWarning = actualDpi < 100 || verifyQ < 0.28;
-        if (actualDpi < 72) {
-          warnings.push(
-            `Resolution dropped to ${actualDpi} DPI across ${totalPages} pages (~${(targetKB / totalPages).toFixed(1)} KB/page) — small text will look blurry. Try "Keep Text Sharp (Smart Mode)" or raise the target size.`,
-          );
-        } else if (actualDpi < 100) {
-          warnings.push(
-            `Compressed at ${actualDpi} DPI (~${(targetKB / totalPages).toFixed(1)} KB/page). Inspect the "Text Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.`,
-          );
-        } else if (verifyQ < 0.28) {
-          warnings.push(
-            'Heavy JPEG compression was required to fit under this limit. Inspect the "Text Zoom" preview below to confirm text is crisp enough.',
-          );
-        }
-
-        return {
-          blob: bytesToBlob(assembled),
-          bytes: assembled.length,
-          pageCount: totalPages,
-          finalDpi: actualDpi,
-          finalQuality: Math.round(verifyQ * 100) / 100,
-          previewDataUrl: jpegBytesToDataUrl(verifyInputs[0].jpegBytes),
-          previewCropDataUrl: await makeReadabilityCropDataUrl(verifyInputs[0].jpegBytes),
-          reachedTarget: true,
-          lowReadabilityWarning,
-          targetKB,
-          targetMaxBytes,
-          warnings,
-          originalBytes,
-          preservedVectorText: false,
-        };
-      }
-
-      // If still slightly over even at MIN_Q for this DPI, save fallback and drop to next DPI
-      bestFallback = {
-        pdfBytes: assembled,
-        dpi: actualDpi,
-        quality: verifyQ,
-        firstPageJpeg: verifyInputs[0].jpegBytes,
+      return {
+        blob: bytesToBlob(assembled),
+        bytes: assembled.length,
+        pageCount: totalPages,
+        finalDpi: actualDpi,
+        finalQuality: Math.round(verifyQ * 100) / 100,
+        previewDataUrl: jpegBytesToDataUrl(firstPageJpeg),
+        previewCropDataUrl: await makeReadabilityCropDataUrl(firstPageJpeg),
+        reachedTarget: true,
+        lowReadabilityWarning,
+        targetKB,
+        targetMaxBytes,
+        warnings,
+        originalBytes,
+        preservedVectorText: false,
       };
     }
-
-    if (!bestFallback) {
-      throw new Error('Could not compress this PDF.');
-    }
-
-    return {
-      blob: bytesToBlob(bestFallback.pdfBytes),
-      bytes: bestFallback.pdfBytes.length,
-      pageCount: totalPages,
-      finalDpi: bestFallback.dpi,
-      finalQuality: Math.round(bestFallback.quality * 100) / 100,
-      previewDataUrl: jpegBytesToDataUrl(bestFallback.firstPageJpeg),
-      previewCropDataUrl: await makeReadabilityCropDataUrl(bestFallback.firstPageJpeg),
-      reachedTarget: false,
-      lowReadabilityWarning: true,
-      targetKB,
-      targetMaxBytes,
-      warnings: [
-        `Even at ${bestFallback.dpi} DPI and lowest quality, this ${totalPages}-page PDF could not fit strictly under ${targetKB} KB. Try enabling Grayscale mode, removing extra pages, or raising the KB limit.`,
-      ],
-      originalBytes,
-    };
-  } finally {
-    // Release canvas backing buffers promptly for mobile memory hygiene
-    if (baseCache.items) {
-      for (const item of baseCache.items) {
-        item.canvas.width = 0;
-        item.canvas.height = 0;
-      }
-    }
   }
+
+  // Even the lowest resolution and quality is too big: return the smallest file possible
+  const smallestDpi = DPI_LADDER[DPI_LADDER.length - 1];
+  const smallest = await fitAtDpi(smallestDpi, [MIN_Q], Infinity);
+  if (!smallest) {
+    throw new Error('Could not compress this PDF.');
+  }
+  const fallback = await assemble(smallest.pages);
+
+  return {
+    blob: bytesToBlob(fallback.pdfBytes),
+    bytes: fallback.pdfBytes.length,
+    pageCount: totalPages,
+    finalDpi: smallest.effectiveDpi,
+    finalQuality: MIN_Q,
+    previewDataUrl: jpegBytesToDataUrl(fallback.firstPageJpeg),
+    previewCropDataUrl: await makeReadabilityCropDataUrl(fallback.firstPageJpeg),
+    reachedTarget: false,
+    lowReadabilityWarning: true,
+    targetKB,
+    targetMaxBytes,
+    warnings: [
+      `Even at ${smallest.effectiveDpi} DPI and lowest quality, this ${totalPages}-page PDF could not fit strictly under ${targetKB} KB. Try enabling Grayscale mode, removing extra pages, or raising the KB limit.`,
+    ],
+    originalBytes,
+  };
 }

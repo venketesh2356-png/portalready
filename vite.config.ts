@@ -2,11 +2,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { licensesPlugin } from './scripts/licenses-plugin.mjs';
+import { BRAND } from './src/config/brand.ts';
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    licensesPlugin({ sourceCodeUrl: BRAND.sourceCodeUrl }),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -51,8 +54,9 @@ export default defineConfig({
           '**/*.{js,mjs,css,html,ico,png,svg,webp,woff2}',
           // Small pdf.js scan decoders (JBIG2/fax and JPEG 2000), needed offline
           '**/{jbig2,openjpeg}-*.wasm',
+          'third-party-licenses.txt',
         ],
-        globIgnores: ['**/heic-to-*.js', '**/wghostscript*.wasm', '**/wghostscript*.js'],
+        globIgnores: ['404.html', '**/heic-to-*.js', '**/wghostscript*.wasm', '**/wghostscript*.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
@@ -63,6 +67,7 @@ export default defineConfig({
           /^\/manifest\.webmanifest$/,
           /^\/favicon\.ico$/,
           /^\/icon\.svg$/,
+          /^\/third-party-licenses\.txt$/,
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -72,13 +77,10 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'heic-decoder-cache',
-              expiration: {
-                maxEntries: 2,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
+              // No age limit: file names change with their content, and an expired
+              // engine would stop working offline
+              expiration: { maxEntries: 2 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
@@ -86,13 +88,8 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'ghostscript-wasm-cache',
-              expiration: {
-                maxEntries: 4,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
+              expiration: { maxEntries: 4 },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],
@@ -100,10 +97,12 @@ export default defineConfig({
     }),
   ],
   build: {
-    target: 'es2022',
+    // Oldest browsers that understand the app's CSS
+    target: ['chrome99', 'edge99', 'firefox97', 'safari15.4'],
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.endsWith('src/lib/pdfPolyfills.ts')) return 'pdfjs';
           if (id.includes('node_modules/pdfjs-dist')) return 'pdfjs';
           if (id.includes('node_modules/pdf-lib')) return 'pdflib';
           if (id.includes('node_modules/react-easy-crop')) return 'cropper';

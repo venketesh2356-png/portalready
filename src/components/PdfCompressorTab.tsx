@@ -499,7 +499,7 @@ export function PdfCompressorTab({
                 </span>
               </div>
               <p className="text-[11px] text-slate-600">
-                Subsets fonts &amp; rebuilds PDF locally via Ghostscript (~11 MB cached once).
+                Subsets fonts &amp; rebuilds PDF locally via Ghostscript (~12 MB, downloaded once).
               </p>
             </div>
           </button>
@@ -529,7 +529,7 @@ export function PdfCompressorTab({
 
         {compressionMode === 'deep' && (
           <p className="mt-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] leading-relaxed text-indigo-950">
-            <strong>100% Local Ghostscript Engine:</strong> Downloads ~11 MB WebAssembly engine once
+            <strong>100% Local Ghostscript Engine:</strong> Downloads a ~12 MB WebAssembly engine once
             on first run, caches it for offline use, and never uploads your PDF. Ideal for large
             multi-page or bilingual (English/Hindi) PDFs with heavy embedded fonts.
           </p>

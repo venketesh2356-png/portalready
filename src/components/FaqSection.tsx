@@ -1,10 +1,16 @@
 import { ChevronDown } from 'lucide-react';
-import { BRAND } from '../config/brand';
+import { BRAND, LICENSES_URL } from '../config/brand';
 
-const FAQ_ITEMS = [
+interface FaqItem {
+  q: string;
+  a: string;
+  links?: Array<{ label: string; href: string }>;
+}
+
+const FAQ_ITEMS: FaqItem[] = [
   {
     q: 'Are my photos, signatures, or PDFs uploaded to any server?',
-    a: `No. ${BRAND.name} has zero backend and zero upload APIs. Cropping, signature cleanup, PDF rendering (pdfjs-dist), and PDF assembly (pdf-lib) all run locally in your browser memory. You can even disconnect from the internet after the page loads and keep using it.`,
+    a: `No. ${BRAND.name} has zero backend and zero upload APIs. Cropping, signature cleanup, PDF rendering (pdfjs-dist), and PDF assembly (pdf-lib) all run locally in your browser memory. You can even disconnect from the internet after the page loads and keep using it. Two extras, Deep Compress and iPhone HEIC photos, need a connection the first time you use them and are then saved on your device.`,
   },
   {
     q: 'How does the exact KB compressor stay sharp under tight limits?',
@@ -16,11 +22,17 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How does PDF compression keep text sharp while shrinking file size?',
-    a: 'PortalReady offers three 100% local modes. Fast Smart Mode keeps digital vector text untouched (∞ DPI), strips dead metadata, deduplicates repeated images/fonts/CMaps, and shrinks heavy embedded images. Deep Compress runs Ghostscript (WebAssembly) inside a local Web Worker to subset embedded fonts (including multilingual English/Hindi documents) and rebuild compact PDF 1.5 object streams — matching desktop/cloud compressors with zero uploads (~11 MB engine downloaded once and cached offline). Force Smaller (Raster) renders pages through an adaptive DPI ladder (180 → 150 → 120 → 96 → 72 DPI) when strict KB caps cannot be met otherwise.',
+    a: 'PortalReady offers three 100% local modes. Fast Smart Mode keeps digital vector text untouched (∞ DPI), strips dead metadata, deduplicates repeated images/fonts/CMaps, and shrinks heavy embedded images. Deep Compress runs Ghostscript (WebAssembly) inside a local Web Worker to subset embedded fonts (including multilingual English/Hindi documents) and rebuild compact PDF 1.5 object streams — matching desktop/cloud compressors with zero uploads (~12 MB engine downloaded once and saved for offline use). Force Smaller (Raster) renders pages through an adaptive DPI ladder (180 → 150 → 120 → 96 → 72 DPI) when strict KB caps cannot be met otherwise.',
   },
   {
     q: 'What open-source license applies to Deep Compress (Ghostscript)?',
-    a: 'Deep Compress optionally lazy-loads @wasmedia/wghostscript (Ghostscript compiled to WebAssembly), licensed under AGPL-3.0-or-later. It runs strictly client-side in your browser Web Worker with network access disabled.',
+    a: 'Deep Compress uses Ghostscript, copyright Artifex Software, Inc., compiled to WebAssembly by the wghostscript project. Both are free software under the GNU Affero General Public License (AGPL), version 3 or later, and are included unmodified and without warranty. The engine runs only inside your browser. The licence texts and links to its source code are in the open-source licences file.',
+    links: [
+      { label: 'Open-source licences', href: LICENSES_URL },
+      ...(BRAND.sourceCodeUrl
+        ? [{ label: `${BRAND.name} source code`, href: BRAND.sourceCodeUrl }]
+        : []),
+    ],
   },
   {
     q: 'Why are some presets labeled with 200 / 300 / 600 DPI?',
@@ -64,6 +76,17 @@ export function FaqSection() {
             </summary>
             <p className="px-4 pb-4 text-xs leading-relaxed text-slate-600 sm:px-5 sm:text-sm">
               {item.a}
+              {item.links?.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block w-fit font-semibold text-blue-700 underline"
+                >
+                  {link.label}
+                </a>
+              ))}
             </p>
           </details>
         ))}

@@ -7,7 +7,7 @@ import { BatchResizeTab } from './components/BatchResizeTab';
 import { PdfCompressorTab } from './components/PdfCompressorTab';
 import { ImagesToPdfTab } from './components/ImagesToPdfTab';
 import { FaqSection } from './components/FaqSection';
-import { BRAND } from './config/brand';
+import { BRAND, LICENSES_URL } from './config/brand';
 import { findPresetById, isPdfPreset } from './data/presets';
 import { parseUrlState } from './lib/urlState';
 import type { PortalPreset, WorkspaceTab } from './types/portal';
@@ -236,9 +236,19 @@ export function App() {
               {BRAND.footerNote}
             </span>
           </div>
-          <p className="max-w-md text-[11px] leading-snug text-slate-500 sm:text-right">
-            {BRAND.notificationDisclaimer}
-          </p>
+          <div className="max-w-md text-[11px] leading-snug text-slate-500 sm:text-right">
+            <p>{BRAND.notificationDisclaimer}</p>
+            <p className="mt-1 space-x-3">
+              <a href={LICENSES_URL} target="_blank" rel="noreferrer" className="underline">
+                Open-source licences
+              </a>
+              {BRAND.sourceCodeUrl && (
+                <a href={BRAND.sourceCodeUrl} target="_blank" rel="noreferrer" className="underline">
+                  Source code
+                </a>
+              )}
+            </p>
+          </div>
         </div>
       </footer>
 

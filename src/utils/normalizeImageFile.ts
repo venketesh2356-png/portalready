@@ -1,3 +1,5 @@
+import { loadEngine } from '../lib/offlineEngines';
+
 export const ACCEPTED_IMAGE_EXTENSIONS = '.jpg,.jpeg,.png,.webp,.heic,.heif';
 export const ACCEPTED_IMAGE_MIMES =
   'image/jpeg,image/png,image/webp,image/heic,image/heif';
@@ -73,6 +75,27 @@ export interface NormalizedImageResult {
   originalBytes: number;
 }
 
+/** The converter itself could not be downloaded, so the photo is not at fault. */
+export class HeicConverterUnavailableError extends Error {
+  constructor() {
+    super(
+      'Could not load the iPhone photo (HEIC) converter. Check your internet connection, reload the page and try again. After its first use it also works offline.',
+    );
+    this.name = 'HeicConverterUnavailableError';
+  }
+}
+
+async function convertHeicToJpeg(file: File): Promise<Blob> {
+  // Lazy-loaded CSP-safe decoder (zero initial bundle cost for non-iPhone users)
+  const { heicTo } = await loadEngine('heic', () => import('heic-to/csp')).catch(
+    (err: unknown) => {
+      console.error('HEIC converter failed to load', err);
+      throw new HeicConverterUnavailableError();
+    },
+  );
+  return heicTo({ blob: file, type: 'image/jpeg', quality: 0.94 });
+}
+
 /**
  * Ingests any user-selected image file locally.
  * - Non-HEIC files pass straight through with zero extra bundle load.
@@ -124,13 +147,7 @@ export async function normalizeImageFile(
     if (converter) {
       jpegBlob = await converter(file);
     } else {
-      // Lazy-loaded CSP-safe decoder (zero initial bundle cost for non-iPhone users)
-      const { heicTo } = await import('heic-to/csp');
-      jpegBlob = await heicTo({
-        blob: file,
-        type: 'image/jpeg',
-        quality: 0.94,
-      });
+      jpegBlob = await convertHeicToJpeg(file);
     }
 
     const convertedFile = new File([jpegBlob], replaceExtensionWithJpg(file.name), {
@@ -144,7 +161,8 @@ export async function normalizeImageFile(
       originalName: file.name,
       originalBytes: file.size,
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof HeicConverterUnavailableError) throw err;
     throw new Error(
       `Could not decode "${file.name}" locally. The HEIC/HEIF file may be corrupted or use an unsupported variant — please export it as JPG or PNG and try again.`,
     );

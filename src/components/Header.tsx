@@ -55,7 +55,7 @@ export function Header() {
                 role="status"
               >
                 <WifiOff className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                <span>Offline Mode — Everything still works locally</span>
+                <span>Offline Mode — Photo and PDF tools still work</span>
               </div>
             )}
 

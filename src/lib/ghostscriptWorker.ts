@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { initWGhostscript, type WGhostscriptInstance } from '@wasmedia/wghostscript';
+import { isEngineSaved, loadEngine } from './offlineEngines';
 
 export interface GsPassRequest {
   id: number;
@@ -49,28 +50,39 @@ function filterMessages(stdout: string, stderr: string): string {
 
 let gsInstancePromise: Promise<WGhostscriptInstance> | null = null;
 
-function ensureGhostscript(requestId: number): Promise<WGhostscriptInstance> {
-  if (!gsInstancePromise) {
+async function loadGhostscript(requestId: number): Promise<WGhostscriptInstance> {
+  const report = (message: string) =>
     self.postMessage({
       id: requestId,
       kind: 'progress',
       stage: 'loading-engine',
-      message: 'Downloading local Ghostscript engine (~11 MB, one-time)...',
+      message,
     } satisfies GsWorkerMessage);
 
-    gsInstancePromise = initWGhostscript({
-      onProgress: (stage) => {
-        if (stage === 'initializing') {
-          self.postMessage({
-            id: requestId,
-            kind: 'progress',
-            stage: 'loading-engine',
-            message: 'Starting local Ghostscript WASM engine...',
-          } satisfies GsWorkerMessage);
-        }
-      },
-    });
+  report(
+    (await isEngineSaved('ghostscript'))
+      ? 'Opening the saved Deep Compress engine...'
+      : 'Downloading the Deep Compress engine (~12 MB, one-time)...',
+  );
+  try {
+    return await loadEngine('ghostscript', () =>
+      initWGhostscript({
+        onProgress: (stage) => {
+          if (stage === 'initializing') report('Starting local Ghostscript WASM engine...');
+        },
+      }),
+    );
+  } catch (err) {
+    console.error('Ghostscript failed to load', err);
+    throw new Error(
+      'Could not load the Deep Compress engine. Check your internet connection, reload the page and try again. After its first use it also works offline.',
+    );
+  }
+}
 
+function ensureGhostscript(requestId: number): Promise<WGhostscriptInstance> {
+  if (!gsInstancePromise) {
+    gsInstancePromise = loadGhostscript(requestId);
     gsInstancePromise.catch(() => {
       gsInstancePromise = null;
     });

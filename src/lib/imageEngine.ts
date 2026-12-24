@@ -24,6 +24,17 @@ export async function loadImageElement(source: File | Blob | string): Promise<{
   }
 }
 
+/** Frees a canvas's pixels right away instead of waiting for garbage collection. */
+export function releaseCanvas(canvas: { width: number; height: number }): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/** Scale (at most 1) that keeps an image within the canvas size phones can handle. */
+export function safeCanvasScale(width: number, height: number, maxArea = MAX_CANVAS_AREA): number {
+  return Math.min(1, Math.sqrt(maxArea / Math.max(1, width * height)));
+}
+
 export function createCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width));
@@ -90,6 +101,7 @@ export function scaleCanvasHighQuality(
     stepCtx.imageSmoothingEnabled = true;
     stepCtx.imageSmoothingQuality = 'high';
     stepCtx.drawImage(current, 0, 0, curW, curH, 0, 0, nextW, nextH);
+    if (current !== source) releaseCanvas(current);
     current = step;
     curW = nextW;
     curH = nextH;
@@ -106,6 +118,7 @@ export function scaleCanvasHighQuality(
   outCtx.imageSmoothingEnabled = true;
   outCtx.imageSmoothingQuality = 'high';
   outCtx.drawImage(current, 0, 0, curW, curH, 0, 0, destW, destH);
+  if (current !== source) releaseCanvas(current);
   return output;
 }
 
@@ -215,12 +228,15 @@ export function renderCroppedCanvas(
   cropCtx.imageSmoothingEnabled = true;
   cropCtx.imageSmoothingQuality = 'high';
   cropCtx.drawImage(rotCanvas, place.drawX, place.drawY, place.drawWidth, place.drawHeight);
+  releaseCanvas(rotCanvas);
 
   if (options.signatureCleanup) {
     applySignatureCleanup(cropCanvas, options.signatureStrength ?? 65);
   }
 
-  return scaleCanvasHighQuality(cropCanvas, targetWidth, targetHeight, bg);
+  const output = scaleCanvasHighQuality(cropCanvas, targetWidth, targetHeight, bg);
+  releaseCanvas(cropCanvas);
+  return output;
 }
 
 /**
@@ -478,14 +494,20 @@ export function renderFittedCanvas(
       cropY = Math.round((srcH - cropH) / 2);
     }
 
-    const cropped = createCanvas(cropW, cropH);
+    // A 48 MP phone photo would exceed the canvas limit and come out blank on iPhones
+    const workScale = safeCanvasScale(cropW, cropH);
+    const cropped = createCanvas(cropW * workScale, cropH * workScale);
     const cropCtx = cropped.getContext('2d');
     if (!cropCtx) throw new Error('Canvas 2D context is unavailable.');
     if (bg) {
       cropCtx.fillStyle = bg;
-      cropCtx.fillRect(0, 0, cropW, cropH);
+      cropCtx.fillRect(0, 0, cropped.width, cropped.height);
     }
-    cropCtx.drawImage(image, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+    cropCtx.imageSmoothingEnabled = true;
+    cropCtx.imageSmoothingQuality = 'high';
+    cropCtx.drawImage(
+      image, cropX, cropY, cropW, cropH, 0, 0, cropped.width, cropped.height,
+    );
     if (signatureCleanup) {
       applySignatureCleanup(cropped, signatureStrength ?? 65);
     }

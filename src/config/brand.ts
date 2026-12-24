@@ -9,5 +9,14 @@ export const BRAND = {
   filenamePrefix: 'portalready',
   notificationDisclaimer:
     'Portal requirements can change each notification cycle. Always double-check dimensions, DPI, and KB limits against the latest official notification before submitting.',
-  footerNote: 'Ad-free utility. Runs completely offline once loaded.',
+  footerNote:
+    'Ad-free utility. Works offline once loaded; Deep Compress and HEIC photos after their first use.',
+  /**
+   * Public address of this app's source code, shown in the footer and FAQ when set.
+   * Deep Compress uses AGPL software, which generally requires offering it.
+   */
+  sourceCodeUrl: '' as string,
 } as const;
+
+/** Written at build time by scripts/licenses-plugin.mjs */
+export const LICENSES_URL = '/third-party-licenses.txt';

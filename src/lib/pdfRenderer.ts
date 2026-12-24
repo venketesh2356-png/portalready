@@ -1,5 +1,7 @@
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import './pdfPolyfills';
+// The legacy build carries its own stand-ins for features that only the newest browsers have
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfjsWorkerUrl from './pdfWorker?worker&url';
 import { applyDocumentGrayscale, createCanvas } from './imageEngine';
 import { createDecoderFactory } from './pdfImageDecoders';
 import { countTextVisibility } from './pdfTextVisibility';

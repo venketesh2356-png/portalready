@@ -185,7 +185,12 @@ function runWorkerPass(
       settled = true;
       cleanup();
       terminateGhostscriptWorker();
-      reject(new Error(err.message || 'Ghostscript worker failed to load.'));
+      reject(
+        new Error(
+          err.message ||
+            'Could not start Deep Compress. Reload the page and try again, or use Fast Smart Mode.',
+        ),
+      );
     };
 
     const onMessage = (event: MessageEvent<GsWorkerMessage>) => {

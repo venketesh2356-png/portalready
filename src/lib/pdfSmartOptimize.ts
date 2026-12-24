@@ -12,6 +12,8 @@ import {
   applyGrayscale,
   canvasToJpegBytes,
   createCanvas,
+  releaseCanvas,
+  safeCanvasScale,
   scaleCanvasHighQuality,
 } from './imageEngine';
 import { stripJpegExif } from './jpegUtils';
@@ -756,12 +758,15 @@ async function decodeCandidateToCanvas(
         el.onerror = () => reject(new Error('decode failed'));
         el.src = url;
       });
-      const canvas = createCanvas(width, height);
+      // An image with a soft mask must keep its exact size, so leave huge ones alone
+      const scale = safeCanvasScale(width, height);
+      if (scale < 1 && candidate.smaskRef) return null;
+      const canvas = createCanvas(width * scale, height * scale);
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return canvas;
     } catch {
       return null;
@@ -769,6 +774,9 @@ async function decodeCandidateToCanvas(
       URL.revokeObjectURL(url);
     }
   }
+
+  // Raw pixels cannot be scaled while decoding; leave oversized ones untouched
+  if (safeCanvasScale(width, height) < 1) return null;
 
   const inflated = filterName === '/FlateDecode' ? await inflateBytes(rawBytes) : rawBytes;
   if (!inflated) return null;
@@ -816,6 +824,9 @@ interface PassConfig {
   scanQuality: number;
   label: string;
 }
+
+/** About 100 MB of decoded pixels, comfortable for phones */
+const MAX_KEPT_PIXELS = 24_000_000;
 
 // Photos/illustrations shrink more aggressively than full-page scanned letters!
 const SMART_LADDER: PassConfig[] = [
@@ -902,40 +913,46 @@ export async function optimizePdfPreservingText(
     };
   }
 
-  // Decode replaceable embedded images once
-  const decodedList: Array<{ candidate: ImageCandidate; canvas: HTMLCanvasElement }> = [];
-  try {
-    for (let i = 0; i < candidates.length; i++) {
-      checkAborted(signal);
-      onProgress?.({
-        stage: 'rendering',
-        currentPage: i + 1,
-        totalPages: candidates.length,
-        message: `Analyzing image ${i + 1} of ${candidates.length} (text untouched)...`,
-      });
-      const canvas = await decodeCandidateToCanvas(candidates[i]);
-      if (canvas) {
-        if (grayscale) applyGrayscale(canvas);
-        decodedList.push({ candidate: candidates[i], canvas });
-      }
-    }
+  // Decoded pixels are far bigger than the file (a 40-page scan needs over 600 MB), so
+  // they are only kept between passes when they all fit a small budget. Otherwise each
+  // image is decoded, encoded and released in turn.
+  const totalPixels = candidates.reduce((sum, c) => sum + c.width * c.height, 0);
+  const keepDecoded = totalPixels <= MAX_KEPT_PIXELS;
+  const kept = new Map<ImageCandidate, HTMLCanvasElement>();
+  const undecodable = new Set<ImageCandidate>();
 
-    if (decodedList.length > 0) {
+  const acquireCanvas = async (candidate: ImageCandidate): Promise<HTMLCanvasElement | null> => {
+    const existing = kept.get(candidate);
+    if (existing) return existing;
+    if (undecodable.has(candidate)) return null;
+    const canvas = await decodeCandidateToCanvas(candidate);
+    if (!canvas) {
+      undecodable.add(candidate);
+      return null;
+    }
+    if (grayscale) applyGrayscale(canvas);
+    if (keepDecoded) kept.set(candidate, canvas);
+    return canvas;
+  };
+
+  try {
+    if (candidates.length > 0) {
       for (const pass of SMART_LADDER) {
         checkAborted(signal);
-        onProgress?.({
-          stage: 'optimizing',
-          currentPage: decodedList.length,
-          totalPages: decodedList.length,
-          message: `${pass.label}...`,
-        });
-
         const workDoc = await PDFDocument.load(cleanedBaselineBytes, { updateMetadata: false });
         let optimizedCount = 0;
 
-        for (const item of decodedList) {
+        for (let i = 0; i < candidates.length; i++) {
           checkAborted(signal);
-          const { candidate, canvas } = item;
+          const candidate = candidates[i];
+          onProgress?.({
+            stage: 'optimizing',
+            currentPage: i + 1,
+            totalPages: candidates.length,
+            message: `${pass.label}: ${i + 1} of ${candidates.length}...`,
+          });
+          const canvas = await acquireCanvas(candidate);
+          if (!canvas) continue;
           const maxEdge = candidate.isFullPageScan ? pass.scanMaxEdge : pass.photoMaxEdge;
           const quality = candidate.isFullPageScan ? pass.scanQuality : pass.photoQuality;
 
@@ -948,10 +965,8 @@ export async function optimizePdfPreservingText(
           const targetCanvas =
             scale < 1 ? scaleCanvasHighQuality(canvas, nextW, nextH, '#ffffff') : canvas;
           const newJpeg = await canvasToJpegBytes(targetCanvas, quality);
-          if (scale < 1) {
-            targetCanvas.width = 0;
-            targetCanvas.height = 0;
-          }
+          if (targetCanvas !== canvas) releaseCanvas(targetCanvas);
+          if (!keepDecoded) releaseCanvas(canvas);
 
           if (newJpeg.length >= candidate.rawBytes.length) continue;
 
@@ -1017,9 +1032,6 @@ export async function optimizePdfPreservingText(
       sizeBreakdown,
     };
   } finally {
-    for (const item of decodedList) {
-      item.canvas.width = 0;
-      item.canvas.height = 0;
-    }
+    for (const canvas of kept.values()) releaseCanvas(canvas);
   }
 }

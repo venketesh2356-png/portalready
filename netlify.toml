@@ -2,6 +2,14 @@
   command = "npm run build"
   publish = "dist"
 
+# A missing build file must be a real 404. Answering with index.html would let the
+# service worker save a web page in place of the Ghostscript or HEIC engine.
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+  force = false
+
 # SPA fallback: serve static files, /manifest.webmanifest, /sw.js, /assets/*,
 # and /icons/* directly; fall back to /index.html only for unmatched app routes.
 [[redirects]]

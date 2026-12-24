@@ -31,7 +31,13 @@
     <title>PortalReady — Photo, Signature &amp; PDF Resizer</title>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced as soon as the app starts; stays visible if the browser cannot run it -->
+      <p class="mx-auto max-w-md px-4 py-16 text-center text-sm text-slate-600">
+        Loading PortalReady… If this message stays, please update your browser or open this page in
+        a recent version of Chrome, Edge, Firefox or Safari.
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

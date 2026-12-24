@@ -4,6 +4,7 @@ import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfjsWorkerUrl from './pdfWorker?worker&url';
 import { applyDocumentGrayscale, createCanvas } from './imageEngine';
 import { createDecoderFactory } from './pdfImageDecoders';
+import { hasDigitalSignature } from './pdfSignature';
 import { countTextVisibility } from './pdfTextVisibility';
 
 // Bundle worker locally — zero CDN requests, 100% offline/CSP compliant
@@ -25,11 +26,15 @@ export interface LoadedPdfInfo {
   textIsOcrLayer: boolean;
   /** Opens without a password but is locked against editing */
   isEditLocked: boolean;
+  /** Carries a digital signature, which any change to the file breaks */
+  isSigned: boolean;
 }
 
 export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
   const buffer = await file.arrayBuffer();
   const data = new Uint8Array(buffer);
+  // Checked first because pdf.js takes the bytes over
+  const isSigned = hasDigitalSignature(data);
 
   try {
     let openedDoc: pdfjsLib.PDFDocumentProxy | null = null;
@@ -96,6 +101,7 @@ export async function openPdfDocument(file: File): Promise<LoadedPdfInfo> {
       hasSelectableText: sampledTextChars >= 40,
       textIsOcrLayer: invisibleLetters > visibleLetters,
       isEditLocked,
+      isSigned,
     };
   } catch (err: unknown) {
     const name = err instanceof Error ? err.name : '';

@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { BRAND, LICENSES_URL } from '../config/brand';
+import { useTr } from '../i18n';
 
 interface FaqItem {
   q: string;
@@ -23,6 +24,10 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     q: 'How does PDF compression keep text sharp while shrinking file size?',
     a: 'PortalReady offers three 100% local modes. Fast Smart Mode keeps digital vector text untouched (∞ DPI), strips dead metadata, deduplicates repeated images/fonts/CMaps, and shrinks heavy embedded images. Deep Compress runs Ghostscript (WebAssembly) inside a local Web Worker to subset embedded fonts (including multilingual English/Hindi documents) and rebuild compact PDF 1.5 object streams — matching desktop/cloud compressors with zero uploads (~12 MB engine downloaded once and saved for offline use). Force Smaller (Raster) renders pages through an adaptive DPI ladder (180 → 150 → 120 → 96 → 72 DPI) when strict KB caps cannot be met otherwise.',
+  },
+  {
+    q: 'What happens to a digitally signed PDF, such as one from DigiLocker?',
+    a: 'Any change to a signed PDF, including making it smaller, breaks its digital signature. The page looks the same, but it can no longer be verified as genuine. PortalReady warns you when it finds a signature. If the portal checks signatures, upload the original file.',
   },
   {
     q: 'What open-source license applies to Deep Compress (Ghostscript)?',
@@ -57,29 +62,30 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 export function FaqSection() {
+  const tr = useTr();
   return (
     <section
       aria-labelledby="faq-heading"
-      className="mx-auto mt-10 max-w-5xl px-4 pb-8 sm:px-6"
+      className="mx-auto mt-10 w-full max-w-5xl px-4 pb-8 sm:px-6"
     >
       <h2
         id="faq-heading"
         className="text-base font-bold tracking-tight text-slate-900 sm:text-lg"
       >
-        Frequently Asked Questions
+        {tr('Frequently Asked Questions')}
       </h2>
       <div className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         {FAQ_ITEMS.map((item) => (
           <details key={item.q} className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 text-sm font-semibold text-slate-900 hover:bg-slate-50 sm:px-5">
-              <span>{item.q}</span>
+              <span>{tr(item.q)}</span>
               <ChevronDown
                 className="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180"
                 aria-hidden="true"
               />
             </summary>
             <p className="px-4 pb-4 text-xs leading-relaxed text-slate-600 sm:px-5 sm:text-sm">
-              {item.a}
+              {tr(item.a)}
               {item.links?.map((link) => (
                 <a
                   key={link.href}
@@ -88,7 +94,7 @@ export function FaqSection() {
                   rel="noreferrer"
                   className="mt-2 block w-fit font-semibold text-blue-700 underline"
                 >
-                  {link.label}
+                  {tr(link.label)}
                 </a>
               ))}
             </p>

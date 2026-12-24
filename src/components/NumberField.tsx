@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { parseNumberDraft, settleNumberDraft, type NumberDraftRules } from '../lib/numberDraft';
+import { useTr } from '../i18n';
 
 interface NumberFieldProps extends NumberDraftRules {
   id?: string;
@@ -23,6 +24,7 @@ export function NumberField({
   className = '',
   ...rules
 }: NumberFieldProps) {
+  const tr = useTr();
   const hintId = useId();
   const [draft, setDraft] = useState(() => toText(value));
   const parsed = parseNumberDraft(draft, rules);
@@ -71,7 +73,7 @@ export function NumberField({
       />
       {!parsed.ok && (
         <span id={hintId} className="block text-[11px] font-medium text-amber-800">
-          Use {rules.min}–{rules.max}
+          {tr(`Use ${rules.min}–${rules.max}`)}
         </span>
       )}
     </>

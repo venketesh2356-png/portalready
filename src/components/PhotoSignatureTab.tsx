@@ -21,9 +21,11 @@ import { PresetPicker } from './PresetPicker';
 import { StatusCard } from './StatusCard';
 import { CustomSpecFields } from './CustomSpecFields';
 import { NameDateStampPanel } from './NameDateStampPanel';
-import { findPresetById, isImagePreset } from '../data/presets';
+import { FaceGuideOverlay } from './FaceGuideOverlay';
+import { findPresetById, isImagePreset, PRESETS_CHECKED_ON } from '../data/presets';
 import { compressCanvasToTarget } from '../lib/compressImage';
 import { triggerBlobDownload } from '../lib/download';
+import { getFaceGuide } from '../lib/faceGuide';
 import {
   createFlippedImageBlob,
   loadImageElement,
@@ -54,6 +56,7 @@ import type {
   NameDateStampOptions,
   PortalPreset,
 } from '../types/portal';
+import { useTr } from '../i18n';
 
 interface PhotoSignatureTabProps {
   selectedPresetId: string;
@@ -66,6 +69,7 @@ export function PhotoSignatureTab({
   onSelectPreset,
   onSelectCustom,
 }: PhotoSignatureTabProps) {
+  const tr = useTr();
   const [customSpec, setCustomSpec] = useState<CustomImageSpec>({
     width: 350,
     height: 450,
@@ -85,6 +89,10 @@ export function PhotoSignatureTab({
     if (activePreset) return resolvePresetImageSpec(activePreset);
     return resolveCustomImageSpec(customSpec);
   }, [activePreset, customSpec]);
+
+  const faceGuide = useMemo(() => getFaceGuide(activePreset), [activePreset]);
+  const [showFaceGuide, setShowFaceGuide] = useState(true);
+  const [cropBox, setCropBox] = useState<{ width: number; height: number } | null>(null);
 
   // Source image state
   const [sourceFile, setSourceFile] = useState<File | null>(null);
@@ -257,6 +265,8 @@ export function PhotoSignatureTab({
   // code, e.g. switching between presets with the same shape, so the exported file
   // always matches the box on screen.
   const handleCropAreaChange = useCallback((_area: Area, pixels: Area) => {
+    // The cropper reports an empty area while its tab is hidden
+    if (!(pixels.width > 0 && pixels.height > 0)) return;
     setCroppedAreaPixels((prev) =>
       prev &&
       prev.x === pixels.x &&
@@ -453,10 +463,25 @@ export function PhotoSignatureTab({
       )}
 
       {/* Selected Preset Note */}
-      {resolvedSpec.note && (
+      {activePreset && (activePreset.note || activePreset.source) && (
         <div className="flex items-start gap-2 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-900">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-          <span>{resolvedSpec.note}</span>
+          <div className="space-y-1">
+            {activePreset.note && <p>{tr(activePreset.note)}</p>}
+            {activePreset.source && (
+              <p className="text-[11px] text-blue-800">
+                <span>{tr(`Checked on ${PRESETS_CHECKED_ON}:`)}</span>{' '}
+                <a
+                  href={activePreset.source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold underline"
+                >
+                  {tr(activePreset.source.label)}
+                </a>
+              </p>
+            )}
+          </div>
         </div>
       )}
 
@@ -464,7 +489,7 @@ export function PhotoSignatureTab({
       {!activeCropperUrl ? (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
           <h2 className="mb-3 text-sm font-semibold text-slate-900">
-            2. Upload Photo or Signature
+            {tr('2. Upload Photo or Signature')}
           </h2>
           <DropZone
             accept={ACCEPTED_IMAGE_ACCEPT}
@@ -477,7 +502,7 @@ export function PhotoSignatureTab({
           {ingestStatus && (
             <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-700" aria-hidden="true" />
-              <span>{ingestStatus}</span>
+              <span>{tr(ingestStatus)}</span>
             </div>
           )}
         </section>
@@ -488,12 +513,12 @@ export function PhotoSignatureTab({
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-slate-900">
-                  2. Crop &amp; Adjust
+                  {tr('2. Crop & Adjust')}
                 </h2>
                 <p className="truncate text-xs text-slate-500">
                   {stamp.enabled
-                    ? `Photo area ${stampRegion.photoWidthPx}×${stampRegion.photoHeightPx} px · Final ${resolvedSpec.widthPx}×${resolvedSpec.heightPx} px`
-                    : `Locked to ${resolvedSpec.widthPx}×${resolvedSpec.heightPx} px`}
+                    ? tr(`Photo area ${stampRegion.photoWidthPx}×${stampRegion.photoHeightPx} px · Final ${resolvedSpec.widthPx}×${resolvedSpec.heightPx} px`)
+                    : tr(`Locked to ${resolvedSpec.widthPx}×${resolvedSpec.heightPx} px`)}
                   {resolvedSpec.physicalLabel ? ` (${resolvedSpec.physicalLabel})` : ''}
                 </p>
               </div>
@@ -503,7 +528,7 @@ export function PhotoSignatureTab({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Change Image
+                {tr('Change Image')}
               </button>
             </div>
 
@@ -522,16 +547,42 @@ export function PhotoSignatureTab({
                 onCropChange={setCrop}
                 onZoomChange={setZoom}
                 onCropAreaChange={handleCropAreaChange}
+                onCropSizeChange={setCropBox}
                 objectFit="contain"
               />
+              {faceGuide && showFaceGuide && cropBox && (
+                <FaceGuideOverlay guide={faceGuide} width={cropBox.width} height={cropBox.height} />
+              )}
             </div>
 
             {/* Zoom / Rotate / Flip toolbar */}
             <div className="space-y-4 p-4 sm:p-5">
+              {faceGuide && (
+                <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                  <div>
+                    <span className="text-xs font-semibold text-slate-900">{tr('Show face guide')}</span>
+                    <p className="text-[11px] text-slate-600">
+                      {tr(`Zoom until the head, from hair to chin, ends between the two ovals: ${Math.round(faceGuide.min * 100)}–${Math.round(faceGuide.max * 100)}% of the photo height, eyes near the dotted line.`)}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {faceGuide.isGeneral
+                        ? tr('This is a general guide, as this portal gives no head size. It is not saved in your photo.')
+                        : tr('It is only a guide and is not saved in your photo.')}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showFaceGuide}
+                    onChange={(e) => setShowFaceGuide(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-blue-700"
+                  />
+                </label>
+              )}
+
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  aria-label="Zoom out"
+                  aria-label={tr('Zoom out')}
                   onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.15) * 100) / 100))}
                   className="rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50"
                 >
@@ -539,7 +590,7 @@ export function PhotoSignatureTab({
                 </button>
                 <input
                   type="range"
-                  aria-label="Zoom level"
+                  aria-label={tr('Zoom level')}
                   min={0.5}
                   max={5}
                   step={0.05}
@@ -549,7 +600,7 @@ export function PhotoSignatureTab({
                 />
                 <button
                   type="button"
-                  aria-label="Zoom in"
+                  aria-label={tr('Zoom in')}
                   onClick={() => setZoom((z) => Math.min(5, Math.round((z + 0.15) * 100) / 100))}
                   className="rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50"
                 >
@@ -588,7 +639,7 @@ export function PhotoSignatureTab({
                   ].join(' ')}
                 >
                   <FlipHorizontal2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Flip H</span>
+                  <span>{tr('Flip H')}</span>
                 </button>
                 <button
                   type="button"
@@ -601,7 +652,7 @@ export function PhotoSignatureTab({
                   ].join(' ')}
                 >
                   <FlipVertical2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Flip V</span>
+                  <span>{tr('Flip V')}</span>
                 </button>
               </div>
 
@@ -610,10 +661,10 @@ export function PhotoSignatureTab({
                 <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
                   <div>
                     <span className="text-xs font-semibold text-slate-900">
-                      Flatten transparent background to White
+                      {tr('Flatten transparent background to White')}
                     </span>
                     <p className="text-[11px] text-slate-600">
-                      Recommended for JPG so transparent PNG areas do not turn black.
+                      {tr('Recommended for JPG so transparent PNG areas do not turn black.')}
                     </p>
                   </div>
                   <input
@@ -629,10 +680,10 @@ export function PhotoSignatureTab({
                     <div>
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900">
                         <Sparkles className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
-                        Signature Cleanup (Enhance)
+                        {tr('Signature Cleanup (Enhance)')}
                       </span>
                       <p className="text-[11px] text-slate-600">
-                        High-contrast grayscale + shadow removal &amp; pure white background boost for phone photos of signatures.
+                        {tr('High-contrast grayscale + shadow removal & pure white background boost for phone photos of signatures.')}
                       </p>
                     </div>
                     <input
@@ -646,11 +697,11 @@ export function PhotoSignatureTab({
                   {signatureCleanup && (
                     <div className="mt-3 flex items-center gap-3 border-t border-slate-200/70 pt-2.5">
                       <span className="text-[11px] font-medium text-slate-700">
-                        Whiten strength
+                        {tr('Whiten strength')}
                       </span>
                       <input
                         type="range"
-                        aria-label="Signature cleanup strength"
+                        aria-label={tr('Signature cleanup strength')}
                         min={15}
                         max={95}
                         step={5}
@@ -677,10 +728,10 @@ export function PhotoSignatureTab({
                   <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
                     <div>
                       <span className="text-xs font-semibold text-slate-900">
-                        Safe Min-KB padding ({resolvedSpec.minKB} KB floor)
+                        {tr(`Safe Min-KB padding (${resolvedSpec.minKB} KB floor)`)}
                       </span>
                       <p className="text-[11px] text-slate-600">
-                        Adds invisible standard JPEG comment bytes only when 99% quality is still under the minimum KB requirement.
+                        {tr('Adds invisible standard JPEG comment bytes only when 99% quality is still under the minimum KB requirement.')}
                       </p>
                     </div>
                     <input
@@ -699,11 +750,11 @@ export function PhotoSignatureTab({
           <section className="space-y-4 lg:col-span-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-900">3. Output Preview</h2>
+                <h2 className="text-sm font-semibold text-slate-900">{tr('3. Output Preview')}</h2>
                 {isProcessing && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Optimizing...
+                    {tr('Optimizing...')}
                   </span>
                 )}
               </div>
@@ -717,7 +768,7 @@ export function PhotoSignatureTab({
                 {previewUrl ? (
                   <img
                     src={previewUrl}
-                    alt={`Processed preview for ${resolvedSpec.label}`}
+                    alt={tr(`Processed preview for ${resolvedSpec.label}`)}
                     className="max-h-64 w-auto rounded-md shadow-sm ring-1 ring-slate-300/60"
                   />
                 ) : processError ? (
@@ -726,19 +777,20 @@ export function PhotoSignatureTab({
                     className="flex max-w-sm items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800"
                   >
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-                    <span>{processError}</span>
+                    <span>{tr(processError)}</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-xs text-slate-400">
                     <ImageIcon className="h-6 w-6" aria-hidden="true" />
-                    <span>Generating exact preview...</span>
+                    <span>{tr('Generating exact preview...')}</span>
                   </div>
                 )}
               </div>
 
               {sourceFile && (
                 <p className="mt-2.5 text-center text-[11px] text-slate-500">
-                  Original: <span className="font-medium text-slate-700">{sourceFile.name}</span> ({formatKB(sourceFile.size)})
+                  {tr('Original:')}{' '}
+                  <span className="font-medium text-slate-700">{sourceFile.name}</span> ({formatKB(sourceFile.size)})
                 </p>
               )}
             </div>
@@ -760,7 +812,7 @@ export function PhotoSignatureTab({
                       onClick={handleSwitchToJpg}
                       className="inline-flex shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-white px-4 py-3 text-xs font-semibold text-blue-700 hover:bg-blue-50"
                     >
-                      Switch to JPG
+                      {tr('Switch to JPG')}
                     </button>
                   ) : undefined
                 }
@@ -802,8 +854,7 @@ export function PhotoSignatureTab({
                       : 'text-rose-700',
                 ].join(' ')}
               >
-                {statusMeta.tone === 'pass' ? 'READY' : statusMeta.tone === 'warn' ? 'REVIEW' : 'ADJUST'} •{' '}
-                {result.widthPx}×{result.heightPx} px
+                {tr(`${tr(statusMeta.tone === 'pass' ? 'READY' : statusMeta.tone === 'warn' ? 'REVIEW' : 'ADJUST')} • ${result.widthPx}×${result.heightPx} px`)}
               </p>
               <p className="truncate text-[11px] text-slate-600">
                 {formatKB(result.bytes)} ({formatLimitLabel(resolvedSpec.minKB, resolvedSpec.maxKB)})
@@ -816,7 +867,7 @@ export function PhotoSignatureTab({
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs active:bg-blue-800 disabled:bg-slate-300"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Download
+              {tr('Download')}
             </button>
           </div>
         </div>

@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { ShieldCheck, WifiOff, Download, Share, X } from 'lucide-react';
+import { Languages, ShieldCheck, WifiOff, Download, Share, X } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { usePwaStatus } from '../hooks/usePwaStatus';
+import { Rich, setLanguage, useLanguage, useTr } from '../i18n';
 
 export function Header() {
+  const tr = useTr();
   const { isOnline, isStandalone, canInstallNative, isIosSafari, promptInstall } = usePwaStatus();
+  const language = useLanguage();
   const [showIosTip, setShowIosTip] = useState(false);
 
   const showInstallButton = !isStandalone && (canInstallNative || isIosSafari);
@@ -17,6 +20,12 @@ export function Header() {
     if (isIosSafari) {
       setShowIosTip((prev) => !prev);
     }
+  };
+
+  const handleLanguageClick = () => {
+    setLanguage(language === 'hi' ? 'en' : 'hi').catch((err: unknown) => {
+      console.warn('Could not switch language', err);
+    });
   };
 
   return (
@@ -36,18 +45,27 @@ export function Header() {
               <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                 {BRAND.name}
               </h1>
-              <p className="text-xs text-slate-600 sm:text-sm">{BRAND.tagline}</p>
+              <p className="text-xs text-slate-600 sm:text-sm">{tr(BRAND.tagline)}</p>
             </div>
           </div>
 
           <div className="relative flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              lang={language === 'hi' ? 'en' : 'hi'}
+              onClick={handleLanguageClick}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+            >
+              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{language === 'hi' ? 'English' : 'हिन्दी'}</span>
+            </button>
             {isOnline ? (
               <div
                 className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800"
                 role="status"
               >
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                <span>{BRAND.privacyHeadline}</span>
+                <span>{tr(BRAND.privacyHeadline)}</span>
               </div>
             ) : (
               <div
@@ -55,7 +73,7 @@ export function Header() {
                 role="status"
               >
                 <WifiOff className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                <span>Offline Mode — Photo and PDF tools still work</span>
+                <span>{tr('Offline Mode — Photo and PDF tools still work')}</span>
               </div>
             )}
 
@@ -66,21 +84,21 @@ export function Header() {
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-100"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Install App</span>
+                <span>{tr('Install App')}</span>
               </button>
             )}
 
             {showIosTip && isIosSafari && (
               <div
                 role="dialog"
-                aria-label="Install PortalReady on iOS"
+                aria-label={tr('Install PortalReady on iOS')}
                 className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-lg"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-slate-900">Install on iPhone / iPad</p>
+                  <p className="font-semibold text-slate-900">{tr('Install on iPhone / iPad')}</p>
                   <button
                     type="button"
-                    aria-label="Close install instructions"
+                    aria-label={tr('Close install instructions')}
                     onClick={() => setShowIosTip(false)}
                     className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                   >
@@ -90,7 +108,7 @@ export function Header() {
                 <p className="mt-1.5 flex items-center gap-1.5 leading-snug text-slate-600">
                   <Share className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
                   <span>
-                    Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>
+                    <Rich text={tr('Tap **Share** → **Add to Home Screen**')} />
                   </span>
                 </p>
               </div>

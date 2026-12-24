@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FileText,
+  FileWarning,
   RefreshCw,
   Loader2,
   XCircle,
@@ -31,6 +32,7 @@ import {
   formatKB,
 } from '../lib/units';
 import type { PdfCompressionMode, PdfCompressionResult, PdfProgress } from '../types/portal';
+import { Rich, useTr } from '../i18n';
 
 interface PdfCompressorTabProps {
   presetTargetKB?: number | null;
@@ -46,6 +48,7 @@ export function PdfCompressorTab({
   presetLabel,
   presetPickCount = 0,
 }: PdfCompressorTabProps) {
+  const tr = useTr();
   const [file, setFile] = useState<File | null>(null);
   const [pdfInfo, setPdfInfo] = useState<LoadedPdfInfo | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -370,16 +373,16 @@ export function PdfCompressorTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              1. Pick Target PDF Size &amp; Quality Mode
+              {tr('1. Pick Target PDF Size & Quality Mode')}
             </h2>
             <p className="text-xs text-slate-600">
               {presetLabel && targetKB === presetTargetKB
-                ? `Preset active: ${presetLabel}`
-                : 'Smart Mode preserves razor-sharp searchable text on digital PDFs and shrinks only heavy images.'}
+                ? `${tr('Preset active:')} ${tr(presetLabel)}`
+                : tr('Smart Mode preserves razor-sharp searchable text on digital PDFs and shrinks only heavy images.')}
             </p>
           </div>
           <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-200">
-            Target: ≤ {targetKB >= 1024 && targetKB % 1024 === 0 ? `${targetKB / 1024} MB` : `${targetKB} KB`}
+            {tr(`Target: ≤ ${targetKB >= 1024 && targetKB % 1024 === 0 ? `${targetKB / 1024} MB` : `${targetKB} KB`}`)}
           </span>
         </div>
 
@@ -405,7 +408,7 @@ export function PdfCompressorTab({
                 <span className="text-xs font-bold sm:text-sm">{opt.label}</span>
                 {opt.hint && (
                   <span className="mt-0.5 text-[10px] font-medium text-slate-500">
-                    {opt.hint}
+                    {tr(opt.hint)}
                   </span>
                 )}
               </button>
@@ -427,16 +430,16 @@ export function PdfCompressorTab({
           >
             <span className="inline-flex items-center gap-1 text-xs font-bold sm:text-sm">
               <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              Custom
+              {tr('Custom')}
             </span>
-            <span className="mt-0.5 text-[10px] font-medium text-slate-500">Any KB</span>
+            <span className="mt-0.5 text-[10px] font-medium text-slate-500">{tr('Any KB')}</span>
           </button>
         </div>
 
         {selectedTargetMode === 'custom' && (
           <div className="mt-3 flex items-center gap-2">
             <label htmlFor="pdf-custom-kb" className="text-xs font-medium text-slate-700">
-              Custom Max Size (KB):
+              {tr('Custom Max Size (KB):')}
             </label>
             <NumberField
               id="pdf-custom-kb"
@@ -470,9 +473,9 @@ export function PdfCompressorTab({
           >
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-slate-900">Fast Smart Mode</p>
+              <p className="text-xs font-bold text-slate-900">{tr('Fast Smart Mode')}</p>
               <p className="text-[11px] text-slate-600">
-                Instant, zero extra download. Keeps text sharp; shrinks embedded images only.
+                {tr('Instant, zero extra download. Keeps text sharp; shrinks embedded images only.')}
               </p>
             </div>
           </button>
@@ -493,13 +496,13 @@ export function PdfCompressorTab({
             <Zap className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="text-xs font-bold text-slate-900">Deep Compress</p>
+                <p className="text-xs font-bold text-slate-900">{tr('Deep Compress')}</p>
                 <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-800">
-                  Sharpest
+                  {tr('Sharpest')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-600">
-                Subsets fonts &amp; rebuilds PDF locally via Ghostscript (~12 MB, downloaded once).
+                {tr('Subsets fonts & rebuilds PDF locally via Ghostscript (~12 MB, downloaded once).')}
               </p>
             </div>
           </button>
@@ -519,9 +522,9 @@ export function PdfCompressorTab({
           >
             <FileText className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-slate-900">Force Smaller (Raster)</p>
+              <p className="text-xs font-bold text-slate-900">{tr('Force Smaller (Raster)')}</p>
               <p className="text-[11px] text-slate-600">
-                Turns every page into JPEG to hit strict KB limits (may blur dense text).
+                {tr('Turns every page into JPEG to hit strict KB limits (may blur dense text).')}
               </p>
             </div>
           </button>
@@ -529,9 +532,11 @@ export function PdfCompressorTab({
 
         {compressionMode === 'deep' && (
           <p className="mt-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] leading-relaxed text-indigo-950">
-            <strong>100% Local Ghostscript Engine:</strong> Downloads a ~12 MB WebAssembly engine once
-            on first run, caches it for offline use, and never uploads your PDF. Ideal for large
-            multi-page or bilingual (English/Hindi) PDFs with heavy embedded fonts.
+            <Rich
+              text={tr(
+                '**100% Local Ghostscript Engine:** Downloads a ~12 MB WebAssembly engine once on first run, caches it for offline use, and never uploads your PDF. Ideal for large multi-page or bilingual (English/Hindi) PDFs with heavy embedded fonts.',
+              )}
+            />
           </p>
         )}
 
@@ -539,10 +544,10 @@ export function PdfCompressorTab({
         <label className="mt-3 flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
           <div>
             <span className="text-xs font-semibold text-slate-900">
-              Grayscale Mode (Sharper text &amp; smaller size)
+              {tr('Grayscale Mode (Sharper text & smaller size)')}
             </span>
             <p className="text-[11px] text-slate-600">
-              Whitens paper background noise and strips color channels on scanned certificates/letters.
+              {tr('Whitens paper background noise and strips color channels on scanned certificates/letters.')}
             </p>
           </div>
           <input
@@ -561,7 +566,7 @@ export function PdfCompressorTab({
       {/* Step 2: Upload PDF */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">2. Upload &amp; Compress PDF</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{tr('2. Upload & Compress PDF')}</h2>
           {file && (
             <button
               type="button"
@@ -569,7 +574,7 @@ export function PdfCompressorTab({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Change PDF
+              {tr('Change PDF')}
             </button>
           )}
         </div>
@@ -578,7 +583,7 @@ export function PdfCompressorTab({
           isLoadingFile ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 py-12 text-sm text-slate-600">
               <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
-              <span>Reading PDF locally...</span>
+              <span>{tr('Reading PDF locally...')}</span>
             </div>
           ) : (
             <DropZone
@@ -600,19 +605,37 @@ export function PdfCompressorTab({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-slate-900">{file.name}</p>
                 <p className="text-xs text-slate-600">
-                  {pdfInfo?.pageCount} {pdfInfo?.pageCount === 1 ? 'page' : 'pages'} • Original:{' '}
+                  {tr(pageCount === 1 ? '1 page' : `${pageCount} pages`)} • {tr('Original:')}{' '}
                   <span className="font-semibold text-slate-800">{formatKB(file.size)}</span>
                   {' • '}
                   <span className="font-medium text-blue-700">
                     {!pdfInfo?.hasSelectableText
-                      ? 'Scanned / image PDF'
+                      ? tr('Scanned / image PDF')
                       : textIsOcrLayer
-                        ? 'Scan with searchable text'
-                        : 'Digital text detected'}
+                        ? tr('Scan with searchable text')
+                        : tr('Digital text detected')}
                   </span>
                 </p>
               </div>
             </div>
+
+            {pdfInfo?.isSigned && (
+              <div
+                role="note"
+                className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950"
+              >
+                <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <div className="space-y-1 leading-relaxed">
+                  <p className="font-bold">{tr('This PDF is digitally signed. Compressing it breaks the signature.')}</p>
+                  <p>
+                    {tr('The new copy will look the same, but it can no longer be verified as genuine. This is common with DigiLocker, Aadhaar and eSign files.')}
+                  </p>
+                  <p>
+                    {tr('Upload the original if the portal accepts its size, and always keep the original file.')}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Tight per-page budget guardrail warning BEFORE compressing */}
             {isTightRasterBudget && !alreadyUnderLimit && (
@@ -620,11 +643,18 @@ export function PdfCompressorTab({
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                   <p className="leading-relaxed">
-                    <strong>Tight budget:</strong> {targetKB} KB across {pageCount} pages is only{' '}
-                    <strong>{kbPerPage.toFixed(1)} KB/page</strong>.{' '}
+                    <Rich
+                      text={tr(
+                        `**Tight budget:** ${targetKB} KB across ${pageCount} pages is only **${kbPerPage.toFixed(1)} KB/page**.`,
+                      )}
+                    />{' '}
                     {pdfInfo?.hasSelectableText && !textIsOcrLayer && compressionMode !== 'raster'
-                      ? `${compressionMode === 'deep' ? 'Deep Compress' : 'Fast Smart Mode'} keeps vector text razor-sharp (not blurry).`
-                      : 'Small text may look blurry at this limit — raising the target helps keep letters sharp.'}
+                      ? tr(
+                          `${compressionMode === 'deep' ? 'Deep Compress' : 'Fast Smart Mode'} keeps vector text razor-sharp (not blurry).`,
+                        )
+                      : tr(
+                          'Small text may look blurry at this limit — raising the target helps keep letters sharp.',
+                        )}
                   </p>
                 </div>
                 {recommendedKB > targetKB && !isCompressing && (
@@ -637,7 +667,7 @@ export function PdfCompressorTab({
                     }}
                     className="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
                   >
-                    Use {recommendedKB >= 1024 ? `${(recommendedKB / 1024).toFixed(1)} MB` : `${recommendedKB} KB`}
+                    {tr(`Use ${recommendedKB >= 1024 ? `${(recommendedKB / 1024).toFixed(1)} MB` : `${recommendedKB} KB`}`)}
                   </button>
                 )}
               </div>
@@ -649,10 +679,10 @@ export function PdfCompressorTab({
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-slate-900">
-                      Already under {targetKB} KB — zero quality loss needed!
+                      {tr(`Already under ${targetKB} KB — zero quality loss needed!`)}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Your PDF is currently {formatKB(file.size)}. You can download it as-is or optimize it below.
+                      {tr(`Your PDF is currently ${formatKB(file.size)}. You can download it as-is or optimize it below.`)}
                     </p>
                     <button
                       type="button"
@@ -660,7 +690,7 @@ export function PdfCompressorTab({
                       className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      Download Original
+                      {tr('Download Original')}
                     </button>
                   </div>
                 </div>
@@ -672,8 +702,11 @@ export function PdfCompressorTab({
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                   <p className="leading-relaxed">
-                    <strong>This PDF is locked against editing,</strong> so Fast Smart Mode can&rsquo;t
-                    change it. These modes make a new copy instead, and the copy won&rsquo;t have the lock.
+                    <Rich
+                      text={tr(
+                        '**This PDF is locked against editing,** so Fast Smart Mode can’t change it. These modes make a new copy instead, and the copy won’t have the lock.',
+                      )}
+                    />
                   </p>
                 </div>
                 <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
@@ -683,14 +716,14 @@ export function PdfCompressorTab({
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-800"
                   >
                     <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                    {textIsOcrLayer ? 'Deep Compress (stays searchable)' : 'Deep Compress (text stays sharp)'}
+                    {textIsOcrLayer ? tr('Deep Compress (stays searchable)') : tr('Deep Compress (text stays sharp)')}
                   </button>
                   <button
                     type="button"
                     onClick={() => void runCompress('raster')}
                     className="inline-flex items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-semibold text-amber-900 hover:bg-amber-50"
                   >
-                    Force Smaller (Raster)
+                    {tr('Force Smaller (Raster)')}
                   </button>
                 </div>
               </div>
@@ -702,7 +735,7 @@ export function PdfCompressorTab({
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-900 sm:text-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-blue-700" aria-hidden="true" />
-                    {progress?.message ?? 'Compressing PDF...'}
+                    {tr(progress?.message ?? 'Compressing PDF...')}
                   </span>
                   <button
                     type="button"
@@ -710,7 +743,7 @@ export function PdfCompressorTab({
                     className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                    Cancel
+                    {tr('Cancel')}
                   </button>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-blue-100">
@@ -727,10 +760,10 @@ export function PdfCompressorTab({
                 className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800"
               >
                 {compressionMode === 'deep'
-                  ? `Deep Compress PDF (Ghostscript · Target ≤ ${targetKB} KB)`
+                  ? tr(`Deep Compress PDF (Ghostscript · Target ≤ ${targetKB} KB)`)
                   : compressionMode === 'smart' && pdfInfo?.hasSelectableText
-                    ? `Optimize PDF (Keep Text ${textIsOcrLayer ? 'Searchable' : 'Sharp'} · Target ≤ ${targetKB} KB)`
-                    : `Compress PDF to ≤ ${targetKB} KB`}
+                    ? tr(`Optimize PDF (Keep Text ${textIsOcrLayer ? 'Searchable' : 'Sharp'} · Target ≤ ${targetKB} KB)`)
+                    : tr(`Compress PDF to ≤ ${targetKB} KB`)}
               </button>
             )}
 
@@ -740,7 +773,7 @@ export function PdfCompressorTab({
                 className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800"
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-                <span>{compressError}</span>
+                <span>{tr(compressError)}</span>
               </div>
             )}
           </div>
@@ -793,7 +826,7 @@ export function PdfCompressorTab({
                         className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-3 text-xs font-semibold text-white hover:bg-indigo-800"
                       >
                         <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                        Try Deep Compress (Ghostscript)
+                        {tr('Try Deep Compress (Ghostscript)')}
                       </button>
                     )}
                     <button
@@ -801,12 +834,13 @@ export function PdfCompressorTab({
                       onClick={() => void runCompress('raster')}
                       className="inline-flex shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-3 text-xs font-semibold text-amber-900 hover:bg-amber-50"
                     >
-                      Force Smaller (Rasterize)
+                      {tr('Force Smaller (Rasterize)')}
                     </button>
                   </div>
                 ) : undefined
               }
               badges={[
+                ...(pdfInfo?.isSigned ? ['Digital signature no longer valid'] : []),
                 `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}`,
                 ...(result.engineUsed === 'deep'
                   ? [
@@ -869,7 +903,7 @@ export function PdfCompressorTab({
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-5">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-slate-700">
-                  Page 1 Readability Preview
+                  {tr('Page 1 Readability Preview')}
                 </p>
                 {result.previewCropDataUrl && (
                   <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
@@ -881,7 +915,7 @@ export function PdfCompressorTab({
                         previewZoom === 'full' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600',
                       ].join(' ')}
                     >
-                      Full
+                      {tr('Full')}
                     </button>
                     <button
                       type="button"
@@ -892,7 +926,7 @@ export function PdfCompressorTab({
                       ].join(' ')}
                     >
                       <ZoomIn className="h-2.5 w-2.5" aria-hidden="true" />
-                      100% Zoom
+                      {tr('100% Zoom')}
                     </button>
                   </div>
                 )}
@@ -906,8 +940,8 @@ export function PdfCompressorTab({
                   }
                   alt={
                     previewZoom === 'crop'
-                      ? 'Compressed PDF page 1 100% text sharpness crop'
-                      : 'Compressed PDF page 1 preview'
+                      ? tr('Compressed PDF page 1 100% text sharpness crop')
+                      : tr('Compressed PDF page 1 preview')
                   }
                   className={
                     previewZoom === 'crop'
@@ -923,58 +957,57 @@ export function PdfCompressorTab({
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-12">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-slate-900">
-                  Where the remaining {formatKB(result.bytes)} lives
+                  {tr(`Where the remaining ${formatKB(result.bytes)} lives`)}
                 </p>
                 {result.sizeBreakdown.imagesBytesBefore > result.sizeBreakdown.imagesBytes && (
                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-                    Images: {formatKB(result.sizeBreakdown.imagesBytesBefore)} &rarr;{' '}
-                    {formatKB(result.sizeBreakdown.imagesBytes)}
+                    {tr(`Images: ${formatKB(result.sizeBreakdown.imagesBytesBefore)} → ${formatKB(result.sizeBreakdown.imagesBytes)}`)}
                   </span>
                 )}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                 <div className="rounded-xl bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Embedded Fonts
+                    {tr('Embedded Fonts')}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {formatKB(result.sizeBreakdown.fontsBytes)}
                   </p>
-                  <p className="text-[10px] text-slate-500">Keeps text sharp</p>
+                  <p className="text-[10px] text-slate-500">{tr('Keeps text sharp')}</p>
                 </div>
                 <div className="rounded-xl bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Images
+                    {tr('Images')}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {formatKB(result.sizeBreakdown.imagesBytes)}
                   </p>
                   <p className="text-[10px] text-slate-500">
-                    {result.imagesOptimized ?? 0} optimized
+                    {tr(`${result.imagesOptimized ?? 0} optimized`)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Pages &amp; Vectors
+                    {tr('Pages & Vectors')}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {formatKB(result.sizeBreakdown.contentBytes)}
                   </p>
                   <p className="text-[10px] text-slate-500">
-                    {result.pageCount} {result.pageCount === 1 ? 'page' : 'pages'}
+                    {result.pageCount} {result.pageCount === 1 ? tr('page') : tr('pages')}
                   </p>
                 </div>
                 <div className="rounded-xl bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Structure / Other
+                    {tr('Structure / Other')}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {formatKB(result.sizeBreakdown.otherBytes)}
                   </p>
                   <p className="text-[10px] text-slate-500">
                     {result.sizeBreakdown.metadataStrippedBytes > 0
-                      ? `Stripped ${formatKB(result.sizeBreakdown.metadataStrippedBytes)}`
-                      : 'XRef & objects'}
+                      ? tr(`Stripped ${formatKB(result.sizeBreakdown.metadataStrippedBytes)}`)
+                      : tr('XRef & objects')}
                   </p>
                 </div>
               </div>

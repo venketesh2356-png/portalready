@@ -1,6 +1,7 @@
 import { CalendarDays } from 'lucide-react';
 import type { DateStampFormat, NameDateStampOptions, StampStripStyle } from '../types/portal';
 import { formatStampDate, splitStampRegion } from '../lib/stampRenderer';
+import { Rich, useTr } from '../i18n';
 
 interface NameDateStampPanelProps {
   value: NameDateStampOptions;
@@ -19,6 +20,7 @@ export function NameDateStampPanel({
   isSignaturePreset = false,
   onChange,
 }: NameDateStampPanelProps) {
+  const tr = useTr();
   const split = splitStampRegion(outputWidthPx, outputHeightPx, value);
   const datePreview = formatStampDate(value.dateIso, value.dateFormat, value.includeDopPrefix);
 
@@ -32,10 +34,10 @@ export function NameDateStampPanel({
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900">
             <CalendarDays className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
-            Add Name &amp; Date Stamp
+            {tr('Add Name & Date Stamp')}
           </span>
           <p className="text-[11px] text-slate-600">
-            Adds a pure white strip with bold Name &amp; DOP inside the exact preset dimensions (SSC, RRB, NEET, PSC).
+            {tr('Adds a white strip with your name and photo date (DOP) inside the exact photo size, for portals that ask for it.')}
           </p>
         </div>
         <input
@@ -50,7 +52,7 @@ export function NameDateStampPanel({
         <div className="mt-3 space-y-3 border-t border-slate-200/80 pt-3">
           {isSignaturePreset && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
-              Name &amp; Date stamps are normally used on photographs, not signatures.
+              {tr('Name & Date stamps are normally used on photographs, not signatures.')}
             </p>
           )}
 
@@ -58,7 +60,7 @@ export function NameDateStampPanel({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="stamp-full-name" className="text-xs font-medium text-slate-700">
-                Full Name
+                {tr('Full Name')}
               </label>
               <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700">
                 <input
@@ -67,14 +69,14 @@ export function NameDateStampPanel({
                   onChange={(e) => update('uppercase', e.target.checked)}
                   className="h-3.5 w-3.5 rounded accent-blue-700"
                 />
-                UPPERCASE
+                {tr('UPPERCASE')}
               </label>
             </div>
             <input
               id="stamp-full-name"
               type="text"
               maxLength={60}
-              placeholder="e.g., Aarav Kumar Sharma"
+              placeholder={tr('e.g., Aarav Kumar Sharma')}
               value={value.fullName}
               onChange={(e) => update('fullName', e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-400"
@@ -84,7 +86,7 @@ export function NameDateStampPanel({
           {/* Date of Photograph + Format */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="space-y-1">
-              <span className="text-xs font-medium text-slate-700">Date of Photograph</span>
+              <span className="text-xs font-medium text-slate-700">{tr('Date of Photograph')}</span>
               <input
                 type="date"
                 value={value.dateIso}
@@ -94,7 +96,7 @@ export function NameDateStampPanel({
             </label>
 
             <label className="space-y-1">
-              <span className="text-xs font-medium text-slate-700">Date Format</span>
+              <span className="text-xs font-medium text-slate-700">{tr('Date Format')}</span>
               <select
                 value={value.dateFormat}
                 onChange={(e) => update('dateFormat', e.target.value as DateStampFormat)}
@@ -112,7 +114,7 @@ export function NameDateStampPanel({
           {/* Style & Prefix Controls */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <span className="text-[11px] font-medium text-slate-700">Strip Height</span>
+              <span className="text-[11px] font-medium text-slate-700">{tr('Strip Height')}</span>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['compact', 'standard'] as StampStripStyle[]).map((style) => (
                   <button
@@ -126,7 +128,7 @@ export function NameDateStampPanel({
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
                     ].join(' ')}
                   >
-                    {style}
+                    {tr(style)}
                   </button>
                 ))}
               </div>
@@ -141,7 +143,7 @@ export function NameDateStampPanel({
                   className="h-3.5 w-3.5 rounded accent-blue-700"
                 />
                 <span>
-                  Prefix with <strong className="font-semibold">&ldquo;DOP: &rdquo;</strong>
+                  <Rich text={tr('Prefix with **“DOP: ”**')} />
                 </span>
               </label>
 
@@ -152,18 +154,18 @@ export function NameDateStampPanel({
                   onChange={(e) => update('showDivider', e.target.checked)}
                   className="h-3.5 w-3.5 rounded accent-blue-700"
                 />
-                <span>1px black divider line</span>
+                <span>{tr('1px black divider line')}</span>
               </label>
             </div>
           </div>
 
           <p className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-2.5 py-1.5 text-[11px] text-blue-900">
-            Exact output remains{' '}
-            <strong>
-              {outputWidthPx}×{outputHeightPx} px
-            </strong>{' '}
-            (photo {split.photoWidthPx}×{split.photoHeightPx} px + stamp strip {split.stripHeightPx} px)
-            {datePreview ? ` · Date: ${datePreview}` : ''}
+            <Rich
+              text={tr(
+                `Exact output remains **${outputWidthPx}×${outputHeightPx} px** (photo ${split.photoWidthPx}×${split.photoHeightPx} px + stamp strip ${split.stripHeightPx} px)`,
+              )}
+            />
+            {datePreview ? ` · ${tr('Date:')} ${datePreview}` : ''}
           </p>
         </div>
       )}

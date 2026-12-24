@@ -11,6 +11,7 @@ import { BRAND, LICENSES_URL } from './config/brand';
 import { findPresetById, isPdfPreset } from './data/presets';
 import { parseUrlState } from './lib/urlState';
 import type { PortalPreset, WorkspaceTab } from './types/portal';
+import { useTr } from './i18n';
 
 const TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string; icon: typeof ImageIcon }> = [
   { id: 'photo', label: 'Photo & Signature', shortLabel: 'Photo', icon: ImageIcon },
@@ -20,6 +21,7 @@ const TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string; icon: t
 ];
 
 export function App() {
+  const tr = useTr();
   const [initial] = useState(() => parseUrlState(window.location.search));
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initial.tab);
   const [selectedPresetId, setSelectedPresetId] = useState<string>(initial.presetId);
@@ -138,10 +140,10 @@ export function App() {
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 sm:px-6 sm:pt-7">
         {/* Clean Tabbed Navigation */}
-        <nav aria-label="Tool modes" className="mb-5">
+        <nav aria-label={tr('Tool modes')} className="mb-5">
           <div
             role="tablist"
-            aria-label="PortalReady modes"
+            aria-label={tr('PortalReady modes')}
             className="grid grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 sm:gap-1.5 sm:p-1.5"
           >
             {TABS.map((tab, idx) => {
@@ -166,8 +168,8 @@ export function App() {
                   ].join(' ')}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="truncate sm:hidden">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline">{tr(tab.label)}</span>
+                  <span className="truncate sm:hidden">{tr(tab.shortLabel)}</span>
                 </button>
               );
             })}
@@ -233,18 +235,18 @@ export function App() {
             <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
             <span>
               <strong className="font-semibold text-slate-700">{BRAND.name}</strong> —{' '}
-              {BRAND.footerNote}
+              {tr(BRAND.footerNote)}
             </span>
           </div>
           <div className="max-w-md text-[11px] leading-snug text-slate-500 sm:text-right">
-            <p>{BRAND.notificationDisclaimer}</p>
+            <p>{tr(BRAND.notificationDisclaimer)}</p>
             <p className="mt-1 space-x-3">
               <a href={LICENSES_URL} target="_blank" rel="noreferrer" className="underline">
-                Open-source licences
+                {tr('Open-source licences')}
               </a>
               {BRAND.sourceCodeUrl && (
                 <a href={BRAND.sourceCodeUrl} target="_blank" rel="noreferrer" className="underline">
-                  Source code
+                  {tr('Source code')}
                 </a>
               )}
             </p>

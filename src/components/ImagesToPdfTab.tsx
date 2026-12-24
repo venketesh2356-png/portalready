@@ -24,6 +24,7 @@ import {
 } from '../utils/normalizeImageFile';
 import { buildPdfFilename, formatKB } from '../lib/units';
 import type { PdfCompressionResult, PdfPageFit, PdfProgress } from '../types/portal';
+import { useTr } from '../i18n';
 
 interface QueuedImage {
   id: string;
@@ -41,6 +42,7 @@ const PAGE_FIT_OPTIONS: Array<{ id: PdfPageFit; label: string; desc: string }> =
 ];
 
 export function ImagesToPdfTab() {
+  const tr = useTr();
   const [items, setItems] = useState<QueuedImage[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [ingestStatus, setIngestStatus] = useState<string | null>(null);
@@ -236,10 +238,10 @@ export function ImagesToPdfTab() {
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              1. Add Document Photos ({items.length})
+              {tr(`1. Add Document Photos (${items.length})`)}
             </h2>
             <p className="text-xs text-slate-600">
-              Combine ID front &amp; back, certificates, or multi-page forms into one PDF.
+              {tr('Combine ID front & back, certificates, or multi-page forms into one PDF.')}
             </p>
           </div>
           {items.length > 0 && (
@@ -248,7 +250,7 @@ export function ImagesToPdfTab() {
               onClick={clearAll}
               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
             >
-              Clear All
+              {tr('Clear All')}
             </button>
           )}
         </div>
@@ -319,7 +321,7 @@ export function ImagesToPdfTab() {
                 <div className="relative flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
                   <img
                     src={item.previewUrl}
-                    alt={`Page ${idx + 1} preview`}
+                    alt={tr(`Page ${idx + 1} preview`)}
                     className="h-full w-full object-contain transition-transform duration-150"
                     style={{ transform: `rotate(${item.rotation}deg)` }}
                   />
@@ -332,12 +334,12 @@ export function ImagesToPdfTab() {
                   <p className="truncate text-xs font-semibold text-slate-900">{item.name}</p>
                   <p className="text-[11px] text-slate-500">
                     {formatKB(item.file.size)}
-                    {item.rotation > 0 ? ` • Rotated ${item.rotation}°` : ''}
+                    {item.rotation > 0 ? tr(` • Rotated ${item.rotation}°`) : ''}
                   </p>
                   <div className="mt-1.5 flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label={`Move page ${idx + 1} up`}
+                      aria-label={tr(`Move page ${idx + 1} up`)}
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, idx - 1)}
                       className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35"
@@ -346,7 +348,7 @@ export function ImagesToPdfTab() {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Move page ${idx + 1} down`}
+                      aria-label={tr(`Move page ${idx + 1} down`)}
                       disabled={idx === items.length - 1}
                       onClick={() => moveItem(idx, idx + 1)}
                       className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35"
@@ -355,7 +357,7 @@ export function ImagesToPdfTab() {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Rotate page ${idx + 1} 90 degrees`}
+                      aria-label={tr(`Rotate page ${idx + 1} 90 degrees`)}
                       onClick={() => rotateItem(item.id)}
                       className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100"
                     >
@@ -363,7 +365,7 @@ export function ImagesToPdfTab() {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Remove page ${idx + 1}`}
+                      aria-label={tr(`Remove page ${idx + 1}`)}
                       onClick={() => removeItem(item.id)}
                       className="ml-auto rounded-md border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50"
                     >
@@ -381,7 +383,7 @@ export function ImagesToPdfTab() {
       {/* Step 2: PDF Layout & Size Target */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <h2 className="text-sm font-semibold text-slate-900">
-          2. Page Fit &amp; Max PDF Size
+          {tr('2. Page Fit & Max PDF Size')}
         </h2>
 
         <fieldset disabled={isBuilding} className="min-w-0 disabled:opacity-60">
@@ -401,14 +403,14 @@ export function ImagesToPdfTab() {
                   : 'border-slate-200 bg-white hover:border-blue-400',
               ].join(' ')}
             >
-              <p className="text-xs font-bold text-slate-900">{opt.label}</p>
-              <p className="text-[11px] text-slate-600">{opt.desc}</p>
+              <p className="text-xs font-bold text-slate-900">{tr(opt.label)}</p>
+              <p className="text-[11px] text-slate-600">{tr(opt.desc)}</p>
             </button>
           ))}
         </div>
 
         <div className="mt-4">
-          <p className="text-xs font-semibold text-slate-700">Max Total PDF Size</p>
+          <p className="text-xs font-semibold text-slate-700">{tr('Max Total PDF Size')}</p>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {PDF_TARGET_PRESETS.map((opt) => (
               <button
@@ -442,14 +444,14 @@ export function ImagesToPdfTab() {
               ].join(' ')}
             >
               <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              Custom
+              {tr('Custom')}
             </button>
           </div>
 
           {selectedTargetMode === 'custom' && (
             <div className="mt-2.5 flex items-center gap-2">
               <label htmlFor="imgpdf-custom-kb" className="text-xs font-medium text-slate-700">
-                Custom Max Size (KB):
+                {tr('Custom Max Size (KB):')}
               </label>
               <NumberField
                 id="imgpdf-custom-kb"
@@ -470,7 +472,7 @@ export function ImagesToPdfTab() {
         <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {pageFit !== 'fit-image' && (
             <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-              <span className="text-xs font-semibold text-slate-900">Clean white A4 margin</span>
+              <span className="text-xs font-semibold text-slate-900">{tr('Clean white A4 margin')}</span>
               <input
                 type="checkbox"
                 checked={useMargin}
@@ -484,7 +486,7 @@ export function ImagesToPdfTab() {
           )}
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
             <span className="text-xs font-semibold text-slate-900">
-              Grayscale (smaller &amp; sharper text)
+              {tr('Grayscale (smaller & sharper text)')}
             </span>
             <input
               type="checkbox"
@@ -507,7 +509,7 @@ export function ImagesToPdfTab() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-900 sm:text-sm">
                   <Loader2 className="h-4 w-4 animate-spin text-blue-700" aria-hidden="true" />
-                  {progress?.message ?? 'Building PDF...'}
+                  {tr(progress?.message ?? 'Building PDF...')}
                 </span>
                 <button
                   type="button"
@@ -515,7 +517,7 @@ export function ImagesToPdfTab() {
                   className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Cancel
+                  {tr('Cancel')}
                 </button>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-blue-100">
@@ -533,8 +535,8 @@ export function ImagesToPdfTab() {
               className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               {items.length === 0
-                ? 'Add images above to create PDF'
-                : `Create ${items.length}-Page PDF (≤ ${targetKB} KB)`}
+                ? tr('Add images above to create PDF')
+                : tr(`Create ${items.length}-Page PDF (≤ ${targetKB} KB)`)}
             </button>
           )}
         </div>
@@ -545,7 +547,7 @@ export function ImagesToPdfTab() {
             className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-            <span>{buildError}</span>
+            <span>{tr(buildError)}</span>
           </div>
         )}
       </section>
@@ -605,12 +607,12 @@ export function ImagesToPdfTab() {
           {result.previewDataUrl && (
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-5">
               <p className="mb-2.5 text-xs font-semibold text-slate-700">
-                Page 1 Preview
+                {tr('Page 1 Preview')}
               </p>
               <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3">
                 <img
                   src={result.previewDataUrl}
-                  alt="Generated PDF page 1 preview"
+                  alt={tr('Generated PDF page 1 preview')}
                   className="max-h-60 w-auto rounded-sm bg-white shadow-sm"
                 />
               </div>

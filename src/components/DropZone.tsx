@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Upload, AlertCircle } from 'lucide-react';
+import { useTr } from '../i18n';
 
 interface DropZoneProps {
   accept: string;
@@ -24,6 +25,7 @@ export function DropZone({
   disabled = false,
   onFiles,
 }: DropZoneProps) {
+  const tr = useTr();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -40,7 +42,7 @@ export function DropZone({
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
-        aria-label={title}
+        aria-label={tr(title)}
         aria-disabled={disabled}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
@@ -90,10 +92,10 @@ export function DropZone({
         >
           <Upload className={compact ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
         </div>
-        <p className="text-sm font-semibold text-slate-900 sm:text-base">{title}</p>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">{subtitle}</p>
+        <p className="text-sm font-semibold text-slate-900 sm:text-base">{tr(title)}</p>
+        <p className="mt-1 text-xs text-slate-600 sm:text-sm">{tr(subtitle)}</p>
         <span className="mt-3 inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
-          {formatsLabel}
+          {tr(formatsLabel)}
         </span>
       </div>
 
@@ -103,7 +105,7 @@ export function DropZone({
           className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800 sm:text-sm"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-          <span>{error}</span>
+          <span>{tr(error)}</span>
         </div>
       )}
     </div>

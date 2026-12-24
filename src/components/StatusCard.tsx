@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertTriangle, XCircle, Download } from 'lucide-react';
 import { formatExactBytes, formatKB } from '../lib/units';
+import { useTr } from '../i18n';
 
 export type StatusTone = 'pass' | 'warn' | 'fail';
 
@@ -59,6 +60,7 @@ export function StatusCard({
   badges = [],
   finalBytes,
 }: StatusCardProps) {
+  const tr = useTr();
   const styles = TONE_STYLES[tone];
   const Icon = tone === 'pass' ? CheckCircle2 : tone === 'warn' ? AlertTriangle : XCircle;
 
@@ -69,11 +71,11 @@ export function StatusCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wide ${styles.badge}`}>
-              {styles.label}
+              {tr(styles.label)}
             </span>
-            <p className="text-sm font-semibold text-slate-900">{headline}</p>
+            <p className="text-sm font-semibold text-slate-900">{tr(headline)}</p>
           </div>
-          {detail && <p className="mt-1 text-xs leading-relaxed text-slate-700">{detail}</p>}
+          {detail && <p className="mt-1 text-xs leading-relaxed text-slate-700">{tr(detail)}</p>}
         </div>
       </div>
 
@@ -85,11 +87,11 @@ export function StatusCard({
             className="rounded-xl border border-white/80 bg-white/90 px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
           >
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              {metric.label}
+              {tr(metric.label)}
             </dt>
-            <dd className="mt-0.5 text-sm font-bold text-slate-900">{metric.value}</dd>
+            <dd className="mt-0.5 text-sm font-bold text-slate-900">{tr(metric.value)}</dd>
             {metric.sublabel && (
-              <dd className="text-[11px] text-slate-500">{metric.sublabel}</dd>
+              <dd className="text-[11px] text-slate-500">{tr(metric.sublabel)}</dd>
             )}
           </div>
         ))}
@@ -102,7 +104,7 @@ export function StatusCard({
               key={text}
               className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200/80"
             >
-              {text}
+              {tr(text)}
             </span>
           ))}
         </div>
@@ -117,14 +119,14 @@ export function StatusCard({
           className="inline-flex w-full flex-1 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Download {filename}</span>
+          <span className="truncate">{tr(`Download ${filename}`)}</span>
         </button>
         {extraAction}
       </div>
 
       {finalBytes !== undefined && (
         <p className="mt-2 text-center text-[11px] text-slate-500">
-          Exact output: {formatKB(finalBytes)} ({formatExactBytes(finalBytes)}) — 1 KB = 1,024 B shown; limits verified strictly.
+          {tr(`Exact output: ${formatKB(finalBytes)} (${formatExactBytes(finalBytes)}) — 1 KB = 1,024 B shown; limits verified strictly.`)}
         </p>
       )}
     </div>

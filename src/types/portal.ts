@@ -10,6 +10,20 @@ export type PresetKind = 'image' | 'pdf';
 
 export type ImageRole = 'photo' | 'signature';
 
+/** The official page a preset's rules were checked against */
+export interface PresetSource {
+  label: string;
+  url: string;
+}
+
+/** Head height (hair to chin) and eye level, as shares of the photo height */
+export interface FaceGuide {
+  min: number;
+  max: number;
+  /** Eye level measured from the bottom edge; the middle when unset */
+  eyeLine?: number;
+}
+
 export interface BasePreset {
   id: string;
   label: string;
@@ -20,6 +34,7 @@ export interface BasePreset {
   description: string;
   note?: string;
   filenameSlug: string;
+  source?: PresetSource;
 }
 
 export interface ImagePreset extends BasePreset {
@@ -34,6 +49,8 @@ export interface ImagePreset extends BasePreset {
   format: ImageOutputFormat;
   defaultSignatureCleanup?: boolean;
   embedDpiHeader?: boolean;
+  /** Unset uses the general guide; null hides it because the portal crops for you */
+  faceGuide?: FaceGuide | null;
   specBadge: string;
 }
 

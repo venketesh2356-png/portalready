@@ -6,6 +6,7 @@ import type {
 } from '../types/portal';
 import { customSizeLimits } from '../lib/units';
 import { NumberField } from './NumberField';
+import { useTr } from '../i18n';
 
 const DPI_OPTIONS = [72, 96, 150, 200, 300, 600];
 const MAX_IMAGE_KB = 20480;
@@ -22,24 +23,25 @@ export function CustomSpecFields({
   resolvedSpec,
   onChange,
 }: CustomSpecFieldsProps) {
+  const tr = useTr();
   const sizeLimits = customSizeLimits(customSpec.unit, customSpec.dpi);
   const minAboveMax = customSpec.minKB !== null && customSpec.minKB > customSpec.maxKB;
 
   return (
     <section
-      aria-label="Custom dimensions and limits"
+      aria-label={tr('Custom dimensions and limits')}
       className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 sm:p-5"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">Custom Output Settings</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{tr('Custom Output Settings')}</h3>
         <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-blue-800 ring-1 ring-blue-200">
-          Output: {resolvedSpec.widthPx}×{resolvedSpec.heightPx} px
+          {tr(`Output: ${resolvedSpec.widthPx}×${resolvedSpec.heightPx} px`)}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <label className="space-y-1">
-          <span className="text-xs font-medium text-slate-700">Width</span>
+          <span className="text-xs font-medium text-slate-700">{tr('Width')}</span>
           <NumberField
             value={customSpec.width}
             min={sizeLimits.min}
@@ -50,7 +52,7 @@ export function CustomSpecFields({
         </label>
 
         <label className="space-y-1">
-          <span className="text-xs font-medium text-slate-700">Height</span>
+          <span className="text-xs font-medium text-slate-700">{tr('Height')}</span>
           <NumberField
             value={customSpec.height}
             min={sizeLimits.min}
@@ -61,7 +63,7 @@ export function CustomSpecFields({
         </label>
 
         <label className="space-y-1">
-          <span className="text-xs font-medium text-slate-700">Unit</span>
+          <span className="text-xs font-medium text-slate-700">{tr('Unit')}</span>
           <select
             value={customSpec.unit}
             onChange={(e) =>
@@ -78,7 +80,7 @@ export function CustomSpecFields({
         </label>
 
         <label className="space-y-1">
-          <span className="text-xs font-medium text-slate-700">DPI</span>
+          <span className="text-xs font-medium text-slate-700">{tr('DPI')}</span>
           <select
             value={customSpec.dpi}
             onChange={(e) => onChange((s) => ({ ...s, dpi: Number(e.target.value) }))}
@@ -86,27 +88,27 @@ export function CustomSpecFields({
           >
             {DPI_OPTIONS.map((d) => (
               <option key={d} value={d}>
-                {d} DPI
+                {tr(`${d} DPI`)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="space-y-1">
-          <span className="text-xs font-medium text-slate-700">Min KB (opt)</span>
+          <span className="text-xs font-medium text-slate-700">{tr('Min KB (opt)')}</span>
           <NumberField
             value={customSpec.minKB}
             min={0}
             max={MAX_IMAGE_KB}
             allowEmpty
-            placeholder="None"
+            placeholder={tr('None')}
             onCommit={(v) => onChange((s) => ({ ...s, minKB: v }))}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
           />
         </label>
 
         <label className="space-y-1">
-          <span className="text-xs font-medium text-slate-700">Max KB</span>
+          <span className="text-xs font-medium text-slate-700">{tr('Max KB')}</span>
           <NumberField
             value={customSpec.maxKB}
             min={1}
@@ -119,12 +121,12 @@ export function CustomSpecFields({
 
       {minAboveMax && (
         <p className="mt-2 text-xs font-medium text-amber-800">
-          Min KB is higher than Max KB, so {customSpec.maxKB} KB is used for both.
+          {tr(`Min KB is higher than Max KB, so ${customSpec.maxKB} KB is used for both.`)}
         </p>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-700">Output Format:</span>
+        <span className="text-xs font-medium text-slate-700">{tr('Output Format:')}</span>
         {(['jpeg', 'png'] as ImageOutputFormat[]).map((fmt) => (
           <button
             key={fmt}
@@ -137,7 +139,7 @@ export function CustomSpecFields({
                 : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
             ].join(' ')}
           >
-            {fmt === 'jpeg' ? 'JPG' : 'PNG'}
+            {fmt === 'jpeg' ? tr('JPG') : tr('PNG')}
           </button>
         ))}
       </div>

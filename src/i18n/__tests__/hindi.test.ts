@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectVisibleText } from '../../../scripts/collect-text.mjs';
+import { SUPPORTED_IMAGE_LABEL } from '../../utils/normalizeImageFile';
 import { hi } from '../hi';
 import { createTranslator } from '../translate';
 
@@ -39,6 +40,12 @@ describe('translator', () => {
     );
     expect(tr('Deep Compress keeps vector text razor-sharp (not blurry).')).toMatch(/^Deep Compress में/);
     expect(tr('Optimize PDF (Keep Text Searchable · Target ≤ 300 KB)')).toContain('खोजने लायक');
+  });
+
+  it('leaves no English in the list of accepted photo types', () => {
+    for (const suffix of ['', ' (multiple)', ' (up to 30 files)']) {
+      expect(tr(`${SUPPORTED_IMAGE_LABEL}${suffix}`)).toMatch(/^JPG, PNG, WebP या HEIC/);
+    }
   });
 
   it('handles file names with special characters', () => {

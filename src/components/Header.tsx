@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Languages, ShieldCheck, WifiOff, Download, Share, X } from 'lucide-react';
+import { Languages, ShieldCheck, WifiOff, Download, Share, SquarePlus, X } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { usePwaStatus } from '../hooks/usePwaStatus';
 import { Rich, setLanguage, useLanguage, useTr } from '../i18n';
@@ -92,7 +92,7 @@ export function Header() {
               <div
                 role="dialog"
                 aria-label={tr('Install PortalReady on iOS')}
-                className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-lg"
+                className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-lg sm:absolute sm:top-full sm:right-0 sm:z-40 sm:mt-2 sm:w-72"
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold text-slate-900">{tr('Install on iPhone / iPad')}</p>
@@ -105,12 +105,28 @@ export function Header() {
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <p className="mt-1.5 flex items-center gap-1.5 leading-snug text-slate-600">
-                  <Share className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
-                  <span>
-                    <Rich text={tr('Tap **Share** → **Add to Home Screen**')} />
-                  </span>
-                </p>
+                <ol className="mt-2 space-y-2 leading-snug text-slate-600">
+                  <li className="flex items-start gap-2">
+                    <Share className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+                    <span>
+                      <Rich
+                        text={tr(
+                          'Tap **Share**. If you cannot see it, first open the menu button next to the web address.',
+                        )}
+                      />
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <SquarePlus className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+                    <span>
+                      <Rich
+                        text={tr(
+                          'Tap **Add to Home Screen**. If it is not in the list, tap **View More** or scroll down.',
+                        )}
+                      />
+                    </span>
+                  </li>
+                </ol>
               </div>
             )}
           </div>

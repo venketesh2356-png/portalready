@@ -152,7 +152,8 @@ export function PresetPicker({
         </div>
 
         {/* Preset cards */}
-        <div className="mt-3 grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+        {/* The small padding keeps the selected card's outline from being cut off */}
+        <div className="-mx-0.5 mt-2.5 grid max-h-72 grid-cols-1 gap-2 overflow-y-auto p-0.5 pr-1 sm:grid-cols-2">
           {showCustomCard && (
             <button
               type="button"

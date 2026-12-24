@@ -4,8 +4,8 @@ import type { Area, Point } from 'react-easy-crop';
 import {
   RotateCcw,
   RotateCw,
-  FlipHorizontal2,
-  FlipVertical2,
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   Sparkles,
   RefreshCw,
   ZoomIn,
@@ -638,7 +638,8 @@ export function PhotoSignatureTab({
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
                   ].join(' ')}
                 >
-                  <FlipHorizontal2 className="h-4 w-4" aria-hidden="true" />
+                  {/* Lucide names these by the mirror line, so a left-right flip is the vertical one */}
+                  <CaretsToAxisDashedVertical className="h-4 w-4" aria-hidden="true" />
                   <span>{tr('Flip H')}</span>
                 </button>
                 <button
@@ -651,7 +652,7 @@ export function PhotoSignatureTab({
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
                   ].join(' ')}
                 >
-                  <FlipVertical2 className="h-4 w-4" aria-hidden="true" />
+                  <CaretsToAxisDashedHorizontal className="h-4 w-4" aria-hidden="true" />
                   <span>{tr('Flip V')}</span>
                 </button>
               </div>

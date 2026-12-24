@@ -25,7 +25,10 @@ export const hi: Dictionary = {
   'Install PortalReady on iOS': 'iOS पर PortalReady इंस्टॉल करें',
   'Install on iPhone / iPad': 'iPhone / iPad पर इंस्टॉल करें',
   'Close install instructions': 'इंस्टॉल के निर्देश बंद करें',
-  'Tap **Share** → **Add to Home Screen**': '**Share** → **Add to Home Screen** दबाएँ',
+  'Tap **Share**. If you cannot see it, first open the menu button next to the web address.':
+    '**Share** दबाएँ। अगर यह न दिखे, तो पहले वेब पते के पास वाला मेनू बटन दबाएँ।',
+  'Tap **Add to Home Screen**. If it is not in the list, tap **View More** or scroll down.':
+    '**Add to Home Screen** दबाएँ। अगर यह सूची में न हो, तो **View More** दबाएँ या नीचे स्क्रॉल करें।',
   'Tool modes': 'टूल',
   'PortalReady modes': 'PortalReady के टूल',
   'Photo & Signature': 'फोटो और हस्ताक्षर',
@@ -379,6 +382,7 @@ export const hi: Dictionary = {
     'दस्तावेज़ की एक या ज़्यादा फोटो चुनने के लिए यहाँ दबाएँ या यहाँ छोड़ें',
   'Drag cards or use arrows below to set exact page order · HEIC supported':
     'पेज का क्रम बदलने के लिए कार्ड खींचें या नीचे के तीर दबाएँ · HEIC भी चलेगी',
+  'JPG, PNG, WebP or HEIC': 'JPG, PNG, WebP या HEIC',
   '{} (multiple)': '{1} (एक से ज़्यादा)',
   'Page {} preview': 'पेज {1} का प्रीव्यू',
   ' • Rotated {}°': ' • {1}° घुमाया गया',

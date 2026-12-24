@@ -46,11 +46,11 @@ export function resolvePresetImageSpec(preset: ImagePreset): ResolvedImageSpec {
   };
 }
 
-/** Smallest and largest side a custom image may have, in the chosen unit. */
 /** Limits of the custom size form */
 export const MAX_IMAGE_KB = 20480;
 export const CUSTOM_DPI_CHOICES: readonly number[] = [72, 96, 150, 200, 300, 600];
 
+/** Smallest and largest side a custom image may have, in the chosen unit. */
 export function customSizeLimits(unit: DimensionUnit, dpi: number): { min: number; max: number } {
   if (unit === 'px') return { min: 1, max: MAX_IMAGE_EDGE_PX };
   const perInch = unit === 'mm' ? MM_PER_INCH : unit === 'cm' ? CM_PER_INCH : 1;

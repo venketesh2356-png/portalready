@@ -61,21 +61,21 @@ async function loadGhostscript(requestId: number): Promise<WGhostscriptInstance>
 
   report(
     (await isEngineSaved('ghostscript'))
-      ? 'Opening the saved Deep Compress engine...'
-      : 'Downloading the Deep Compress engine (~12 MB, one-time)...',
+      ? 'Opening the saved copy of Deep Compress...'
+      : 'Downloading Deep Compress (about 12 MB, only once)...',
   );
   try {
     return await loadEngine('ghostscript', () =>
       initWGhostscript({
         onProgress: (stage) => {
-          if (stage === 'initializing') report('Starting local Ghostscript WASM engine...');
+          if (stage === 'initializing') report('Starting Deep Compress...');
         },
       }),
     );
   } catch (err) {
     console.error('Ghostscript failed to load', err);
     throw new Error(
-      'Could not load the Deep Compress engine. Check your internet connection, reload the page and try again. After its first use it also works offline.',
+      'Could not load Deep Compress. Check your internet connection, reload the page and try again. After its first use it also works offline.',
     );
   }
 }
@@ -101,7 +101,7 @@ self.addEventListener('message', async (event: MessageEvent<GsPassRequest>) => {
       id: req.id,
       kind: 'progress',
       stage: 'optimizing',
-      message: 'Rebuilding PDF & subsetting fonts locally...',
+      message: 'Rebuilding the PDF and shrinking its fonts...',
     } satisfies GsWorkerMessage);
 
     const inputs = new Map<string, Uint8Array>();
@@ -118,20 +118,20 @@ self.addEventListener('message', async (event: MessageEvent<GsPassRequest>) => {
     }
     if (res.exitCode !== 0 || UNREADABLE_INPUT.test(combined)) {
       const detail = filterMessages(res.stdout, res.stderr);
-      throw new Error(detail || `Ghostscript exited with code ${res.exitCode}`);
+      throw new Error(detail || `Deep Compress stopped early (code ${res.exitCode})`);
     }
     if (!PDF_OPENED.test(res.stdout)) {
       const detail = filterMessages(res.stdout, res.stderr);
-      throw new Error(detail || 'Ghostscript could not open this file as a PDF.');
+      throw new Error(detail || 'Deep Compress could not open this file as a PDF.');
     }
     if (PAGE_LOST.test(combined)) {
       const detail = filterMessages(res.stdout, res.stderr);
-      throw new Error(`Ghostscript skipped a page while rewriting: ${detail}`);
+      throw new Error(`Deep Compress skipped a page: ${detail}`);
     }
 
     const out = res.outputFiles.get('out.pdf');
     if (!out || out.byteLength === 0) {
-      throw new Error('Ghostscript did not produce an output PDF.');
+      throw new Error('Deep Compress did not produce a PDF.');
     }
 
     // Ensure transferable buffer belongs exclusively to this Uint8Array slice

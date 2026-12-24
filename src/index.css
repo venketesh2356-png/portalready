@@ -27,6 +27,15 @@
   }
 }
 
+/* iPhones zoom the whole page in when a field with text under 16px is tapped. Kept
+   outside the layers so that it wins over the text size classes. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="range"], [type="file"]),
+  select {
+    font-size: 16px;
+  }
+}
+
 /* Touch-friendly range slider */
 input[type="range"].pr-slider {
   -webkit-appearance: none;

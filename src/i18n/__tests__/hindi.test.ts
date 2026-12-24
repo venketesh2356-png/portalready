@@ -38,7 +38,7 @@ describe('translator', () => {
     expect(tr('Compressing page 3 of 12 (150 DPI)...')).toBe(
       '12 में से पेज 3 छोटा हो रहा है (150 DPI)...',
     );
-    expect(tr('Deep Compress keeps vector text razor-sharp (not blurry).')).toMatch(/^Deep Compress में/);
+    expect(tr('Deep Compress keeps the text sharp, not blurry.')).toMatch(/^Deep Compress में/);
     expect(tr('Optimize PDF (Keep Text Searchable · Target ≤ 300 KB)')).toContain('खोजने लायक');
   });
 

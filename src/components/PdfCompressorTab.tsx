@@ -225,7 +225,7 @@ export function PdfCompressorTab({
       totalPages: pdfInfo.pageCount,
       message:
         mode === 'deep'
-          ? 'Preparing local Ghostscript engine...'
+          ? 'Getting Deep Compress ready...'
           : `Preparing ${pdfInfo.pageCount} page${pdfInfo.pageCount > 1 ? 's' : ''}...`,
     });
 
@@ -375,7 +375,7 @@ export function PdfCompressorTab({
             <p className="text-xs text-slate-600">
               {presetLabel && targetKB === presetTargetKB
                 ? `${tr('Preset active:')} ${tr(presetLabel)}`
-                : tr('Smart Mode preserves razor-sharp searchable text on digital PDFs and shrinks only heavy images.')}
+                : tr('Smart Mode keeps typed text sharp and searchable, and shrinks only the heavy pictures.')}
             </p>
           </div>
           <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-200">
@@ -472,7 +472,7 @@ export function PdfCompressorTab({
             <div>
               <p className="text-xs font-bold text-slate-900">{tr('Fast Smart Mode')}</p>
               <p className="text-[11px] text-slate-600">
-                {tr('Instant, zero extra download. Keeps text sharp; shrinks embedded images only.')}
+                {tr('Fast, with no extra download. Keeps text sharp and shrinks only the pictures.')}
               </p>
             </div>
           </button>
@@ -499,7 +499,7 @@ export function PdfCompressorTab({
                 </span>
               </div>
               <p className="text-[11px] text-slate-600">
-                {tr('Subsets fonts & rebuilds PDF locally via Ghostscript (~12 MB, downloaded once).')}
+                {tr('Also shrinks the fonts. Downloads about 12 MB, only once.')}
               </p>
             </div>
           </button>
@@ -519,9 +519,9 @@ export function PdfCompressorTab({
           >
             <FileText className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-slate-900">{tr('Force Smaller (Raster)')}</p>
+              <p className="text-xs font-bold text-slate-900">{tr('Force Smaller')}</p>
               <p className="text-[11px] text-slate-600">
-                {tr('Turns every page into JPEG to hit strict KB limits (may blur dense text).')}
+                {tr('Turns every page into a picture to reach very small sizes. Small text may look blurry.')}
               </p>
             </div>
           </button>
@@ -531,7 +531,7 @@ export function PdfCompressorTab({
           <p className="mt-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] leading-relaxed text-indigo-950">
             <Rich
               text={tr(
-                '**100% Local Ghostscript Engine:** Downloads a ~12 MB WebAssembly engine once on first run, caches it for offline use, and never uploads your PDF. Ideal for large multi-page or bilingual (English/Hindi) PDFs with heavy embedded fonts.',
+                '**Works on your own device:** Deep Compress downloads about 12 MB the first time and then also works offline. Your PDF is never uploaded. Best for long PDFs and PDFs that mix English and Hindi.',
               )}
             />
           </p>
@@ -541,10 +541,10 @@ export function PdfCompressorTab({
         <label className="mt-3 flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
           <div>
             <span className="text-xs font-semibold text-slate-900">
-              {tr('Grayscale Mode (Sharper text & smaller size)')}
+              {tr('Black and white (sharper text, smaller file)')}
             </span>
             <p className="text-[11px] text-slate-600">
-              {tr('Whitens paper background noise and strips color channels on scanned certificates/letters.')}
+              {tr('For scanned certificates and letters. Makes the paper white and removes the colours.')}
             </p>
           </div>
           <input
@@ -586,7 +586,7 @@ export function PdfCompressorTab({
             <DropZone
               accept=".pdf,application/pdf"
               title="Tap or drop your PDF here"
-              subtitle="Digital text stays razor-sharp; scanned PDFs shrink cleanly offline"
+              subtitle="Typed text stays sharp, and scanned PDFs get smaller"
               formatsLabel="PDF files only"
               error={fileError}
               onFiles={handleFiles}
@@ -647,7 +647,7 @@ export function PdfCompressorTab({
                     />{' '}
                     {pdfInfo?.hasSelectableText && !textIsOcrLayer && compressionMode !== 'raster'
                       ? tr(
-                          `${compressionMode === 'deep' ? 'Deep Compress' : 'Fast Smart Mode'} keeps vector text razor-sharp (not blurry).`,
+                          `${compressionMode === 'deep' ? 'Deep Compress' : 'Fast Smart Mode'} keeps the text sharp, not blurry.`,
                         )
                       : tr(
                           'Small text may look blurry at this limit — raising the target helps keep letters sharp.',
@@ -720,7 +720,7 @@ export function PdfCompressorTab({
                     onClick={() => void runCompress('raster')}
                     className="inline-flex items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-semibold text-amber-900 hover:bg-amber-50"
                   >
-                    {tr('Force Smaller (Raster)')}
+                    {tr('Force Smaller')}
                   </button>
                 </div>
               </div>
@@ -757,7 +757,7 @@ export function PdfCompressorTab({
                 className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800"
               >
                 {compressionMode === 'deep'
-                  ? tr(`Deep Compress PDF (Ghostscript · Target ≤ ${targetKB} KB)`)
+                  ? tr(`Deep Compress PDF (Target ≤ ${targetKB} KB)`)
                   : compressionMode === 'smart' && pdfInfo?.hasSelectableText
                     ? tr(`Optimize PDF (Keep Text ${textIsOcrLayer ? 'Searchable' : 'Sharp'} · Target ≤ ${targetKB} KB)`)
                     : tr(`Compress PDF to ≤ ${targetKB} KB`)}
@@ -795,7 +795,7 @@ export function PdfCompressorTab({
                 result.preservedVectorText && result.reachedTarget
                   ? result.textIsOcrLayer
                     ? 'Compressed under target — searchable text kept'
-                    : 'Compressed cleanly — vector text kept razor-sharp!'
+                    : 'Compressed. The text is still fully sharp.'
                   : result.preservedVectorText && !result.reachedTarget
                     ? `Text kept ${result.textIsOcrLayer ? 'searchable' : 'sharp'} at ${formatKB(result.bytes)} (above ${result.targetKB} KB)`
                     : !result.reachedTarget
@@ -824,7 +824,7 @@ export function PdfCompressorTab({
                         className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-3 text-xs font-semibold text-white hover:bg-indigo-800"
                       >
                         <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                        {tr('Try Deep Compress (Ghostscript)')}
+                        {tr('Try Deep Compress')}
                       </button>
                     )}
                     <button
@@ -832,7 +832,7 @@ export function PdfCompressorTab({
                       onClick={() => void runCompress('raster')}
                       className="inline-flex shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-3 text-xs font-semibold text-amber-900 hover:bg-amber-50"
                     >
-                      {tr('Force Smaller (Rasterize)')}
+                      {tr('Force Smaller')}
                     </button>
                   </div>
                 ) : undefined
@@ -842,11 +842,11 @@ export function PdfCompressorTab({
                 `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}`,
                 ...(result.engineUsed === 'deep'
                   ? [
-                      'Ghostscript pdfwrite',
+                      'Deep Compress',
                       result.preservedVectorText
                         ? result.textIsOcrLayer
                           ? 'Searchable text kept'
-                          : 'Vector text sharp (∞ DPI)'
+                          : 'Text fully sharp'
                         : `${result.finalDpi} DPI`,
                       ...(result.preservedVectorText
                         ? [`Images ≤ ${result.finalDpi} DPI`]
@@ -856,7 +856,7 @@ export function PdfCompressorTab({
                       result.preservedVectorText
                         ? result.textIsOcrLayer
                           ? 'Searchable text kept'
-                          : 'Vector text sharp (∞ DPI)'
+                          : 'Text fully sharp'
                         : `${result.finalDpi} DPI`,
                       ...(result.preservedVectorText
                         ? result.imagesOptimized !== undefined
@@ -867,7 +867,7 @@ export function PdfCompressorTab({
                 ...(result.sizeBreakdown && result.sizeBreakdown.duplicatesRemoved > 0
                   ? [`${result.sizeBreakdown.duplicatesRemoved} duplicate${result.sizeBreakdown.duplicatesRemoved === 1 ? '' : 's'} merged`]
                   : []),
-                ...(grayscale ? ['Grayscale'] : ['Color']),
+                ...(grayscale ? ['Black and white'] : ['Colour']),
               ]}
               metrics={[
                 {
@@ -888,7 +888,7 @@ export function PdfCompressorTab({
                     ? `${result.finalDpi} DPI`
                     : result.textIsOcrLayer
                       ? 'Scanned'
-                      : 'Sharp (Vector)',
+                      : 'Sharp',
                   sublabel: result.preservedVectorText
                     ? 'Searchable text intact'
                     : `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}`,
@@ -919,7 +919,7 @@ export function PdfCompressorTab({
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                 <div className="rounded-xl bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    {tr('Embedded Fonts')}
+                    {tr('Fonts')}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {formatKB(result.sizeBreakdown.fontsBytes)}
@@ -939,7 +939,7 @@ export function PdfCompressorTab({
                 </div>
                 <div className="rounded-xl bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    {tr('Pages & Vectors')}
+                    {tr('Text and lines')}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {formatKB(result.sizeBreakdown.contentBytes)}
@@ -957,8 +957,8 @@ export function PdfCompressorTab({
                   </p>
                   <p className="text-[10px] text-slate-500">
                     {result.sizeBreakdown.metadataStrippedBytes > 0
-                      ? tr(`Stripped ${formatKB(result.sizeBreakdown.metadataStrippedBytes)}`)
-                      : tr('XRef & objects')}
+                      ? tr(`${formatKB(result.sizeBreakdown.metadataStrippedBytes)} removed`)
+                      : tr('Needed in every PDF')}
                   </p>
                 </div>
               </div>

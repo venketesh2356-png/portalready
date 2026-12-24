@@ -487,7 +487,7 @@ export function ImagesToPdfTab() {
           )}
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
             <span className="text-xs font-semibold text-slate-900">
-              {tr('Grayscale (smaller & sharper text)')}
+              {tr('Black and white (smaller file, sharper text)')}
             </span>
             <input
               type="checkbox"
@@ -584,7 +584,7 @@ export function ImagesToPdfTab() {
                     ? 'A4 Portrait'
                     : 'Fit to Image',
                 `${result.finalDpi} DPI`,
-                ...(grayscale ? ['Grayscale'] : ['Color']),
+                ...(grayscale ? ['Black and white'] : ['Colour']),
               ]}
               metrics={[
                 {

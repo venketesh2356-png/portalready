@@ -7,6 +7,7 @@ import {
   Download,
   Trash2,
   Archive,
+  Share,
   Play,
   Sparkles,
   Crop,
@@ -26,6 +27,7 @@ import {
 } from '../lib/batchEngine';
 import { triggerBlobDownload } from '../lib/download';
 import { useCustomSpec } from '../lib/remembered';
+import { shareFiles, shareLabel } from '../lib/share';
 import {
   buildBatchOutputFilename,
   formatKB,
@@ -299,7 +301,13 @@ export function BatchResizeTab({
     }
   };
 
-  const passedCount = items.filter((it) => it.status === 'pass' && it.result !== null).length;
+  const passedFiles = items.flatMap((it) =>
+    it.status === 'pass' && it.result
+      ? [{ blob: it.result.blob, filename: it.outputFilename }]
+      : [],
+  );
+  const passedCount = passedFiles.length;
+  const shareAllLabel = isProcessing ? null : shareLabel(passedFiles);
   const blurryCount = items.filter((it) => it.status === 'pass' && it.looksBlurry).length;
   const processedCount = items.filter((it) => it.result !== null || it.status === 'error').length;
   const failedCount = items.filter(
@@ -353,7 +361,7 @@ export function BatchResizeTab({
             <div>
               <p className="text-xs font-bold text-slate-900 sm:text-sm">{tr('Smart Center Crop')}</p>
               <p className="text-[11px] text-slate-600">
-                {tr('Fills exact preset ratio with zero distortion — best for photos & portraits.')}
+                {tr('Fills the whole photo without stretching it. Best for photos of people.')}
               </p>
             </div>
           </button>
@@ -436,7 +444,7 @@ export function BatchResizeTab({
               {tr(`3. Add Files & Process Queue (${items.length}/${MAX_BATCH_FILES})`)}
             </h2>
             <p className="text-xs text-slate-600">
-              {tr('Processed sequentially inside your browser to stay fast and light on mobile memory.')}
+              {tr('Files are done one at a time on your device, so your phone does not slow down.')}
             </p>
           </div>
           {items.length > 0 && !isProcessing && (
@@ -530,6 +538,18 @@ export function BatchResizeTab({
                   )}
                   {tr(`Download All as ZIP (${passedCount} passed)`)}
                 </button>
+
+                {shareAllLabel && (
+                  <button
+                    type="button"
+                    disabled={isZipping || isStale}
+                    onClick={() => shareFiles(passedFiles, handleDownloadZip)}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Share className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {tr(shareAllLabel)} ({passedCount})
+                  </button>
+                )}
               </div>
             )}
 
@@ -560,6 +580,11 @@ export function BatchResizeTab({
         {items.length > 0 && (
           <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
             {items.map((item) => {
+              const output = item.result && {
+                blob: item.result.blob,
+                filename: item.outputFilename,
+              };
+              const itemShareLabel = output && shareLabel([output]);
               const statusPill =
                 item.status === 'pass' && !item.looksBlurry
                   ? { label: 'PASS', cls: 'bg-emerald-600 text-white', Icon: CheckCircle2 }
@@ -625,7 +650,7 @@ export function BatchResizeTab({
                           <strong className="text-slate-900">{formatKB(item.result.bytes)}</strong>{' '}
                           · {item.result.widthPx}×{item.result.heightPx} px
                           {item.wasHeicConverted ? ' · HEIC→JPG' : ''}
-                          {item.result.paddedBytes > 0 ? ` · ${tr('Padded')}` : ''}
+                          {item.result.paddedBytes > 0 ? ` · ${tr('hidden data added')}` : ''}
                         </p>
                       ) : item.status === 'converting' ? (
                         <p className="mt-0.5 text-[11px] text-blue-700">
@@ -647,11 +672,26 @@ export function BatchResizeTab({
                   </div>
 
                   <div className="flex items-center justify-end gap-1.5">
-                    {item.result && (
+                    {output && itemShareLabel && (
                       <button
                         type="button"
                         disabled={isStale}
-                        onClick={() => triggerBlobDownload(item.result!.blob, item.outputFilename)}
+                        aria-label={`${tr(itemShareLabel)}: ${item.originalName}`}
+                        onClick={() =>
+                          shareFiles([output], () =>
+                            triggerBlobDownload(output.blob, output.filename),
+                          )
+                        }
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Share className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                    {output && (
+                      <button
+                        type="button"
+                        disabled={isStale}
+                        onClick={() => triggerBlobDownload(output.blob, output.filename)}
                         className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 pointer-coarse:min-h-9"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />

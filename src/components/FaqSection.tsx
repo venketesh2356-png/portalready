@@ -18,7 +18,7 @@ const FAQ_ITEMS: FaqItem[] = [
     a: 'It tries many quality levels, measures the real size of each file, and keeps the clearest one that fits under the portal limit. If your original photo is too small or already blurry, no tool can make it sharp again, so start with a clear photo.',
   },
   {
-    q: 'Why does a small signature sometimes say "safely padded"?',
+    q: 'Why does the app add hidden data to a small signature?',
     a: 'Some portals reject files that are too small, for example a signature under 10 KB. A clean signature can be smaller than that even at the best quality. The app then adds a little hidden data to the file to reach the minimum. Your signature looks exactly the same.',
   },
   {

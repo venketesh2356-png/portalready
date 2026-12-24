@@ -106,7 +106,7 @@ export function PresetPicker({
             }}
             placeholder={tr('Search UPSC, PAN, Visa...')}
             aria-label={tr('Search portal presets')}
-            className={`w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${query ? 'pr-9' : 'pr-2'}`}
+            className={`w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 text-sm text-slate-900 placeholder:text-sm placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${query ? 'pr-9' : 'pr-2'}`}
           />
           {query && (
             <button

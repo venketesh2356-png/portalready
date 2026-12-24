@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon, Layers, FileDown, Images, Lock } from 'lucide-react';
 import { Header } from './components/Header';
 import { UpdateToast } from './components/UpdateToast';
 import { PhotoSignatureTab } from './components/PhotoSignatureTab';
 import { BatchResizeTab } from './components/BatchResizeTab';
-import { PdfCompressorTab } from './components/PdfCompressorTab';
-import { ImagesToPdfTab } from './components/ImagesToPdfTab';
+import { LazyTool } from './components/LazyTool';
 import { FaqSection } from './components/FaqSection';
 import { BRAND, LICENSES_URL } from './config/brand';
 import { findPresetById, isPdfPreset } from './data/presets';
@@ -20,6 +19,11 @@ const TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string; icon: t
   { id: 'pdf', label: 'PDF Compressor', shortLabel: 'PDF', icon: FileDown },
   { id: 'images-to-pdf', label: 'Images to PDF', shortLabel: 'Img→PDF', icon: Images },
 ];
+
+// Both need large PDF libraries that most visitors, who only want a photo, never use
+const loadPdfTab = () => import('./components/PdfCompressorTab').then((m) => m.PdfCompressorTab);
+const loadImagesToPdfTab = () => import('./components/ImagesToPdfTab').then((m) => m.ImagesToPdfTab);
+const NO_PROPS = {};
 
 export function App() {
   const tr = useTr();
@@ -40,6 +44,9 @@ export function App() {
     label: initial.pdfPresetLabel,
     pickCount: 0,
   });
+
+  const openedTabs = useRef(new Set<WorkspaceTab>());
+  openedTabs.current.add(activeTab);
 
   // Update dynamic document.title, meta description, and shareable URL query param
   useEffect(() => {
@@ -212,12 +219,17 @@ export function App() {
           aria-labelledby="tab-pdf"
           hidden={activeTab !== 'pdf'}
         >
-          <PdfCompressorTab
-            presetTargetKB={pdfPresetState.targetKB}
-            presetGrayscale={pdfPresetState.grayscale}
-            presetLabel={pdfPresetState.label}
-            presetPickCount={pdfPresetState.pickCount}
-          />
+          {openedTabs.current.has('pdf') && (
+            <LazyTool
+              load={loadPdfTab}
+              toolProps={{
+                presetTargetKB: pdfPresetState.targetKB,
+                presetGrayscale: pdfPresetState.grayscale,
+                presetLabel: pdfPresetState.label,
+                presetPickCount: pdfPresetState.pickCount,
+              }}
+            />
+          )}
         </div>
 
         <div
@@ -226,7 +238,9 @@ export function App() {
           aria-labelledby="tab-images-to-pdf"
           hidden={activeTab !== 'images-to-pdf'}
         >
-          <ImagesToPdfTab />
+          {openedTabs.current.has('images-to-pdf') && (
+            <LazyTool load={loadImagesToPdfTab} toolProps={NO_PROPS} />
+          )}
         </div>
       </main>
 

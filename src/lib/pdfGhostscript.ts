@@ -296,10 +296,10 @@ export async function compressPdfWithGhostscript(
 
   const warnings = keptOriginal
     ? [
-        `Ghostscript could not shrink this PDF below its original ${(originalBytes / 1024).toFixed(0)} KB while keeping text sharp — original kept.`,
+        `Deep Compress could not make this PDF smaller than its original ${(originalBytes / 1024).toFixed(0)} KB without blurring the text, so the original was kept.`,
       ]
     : [
-        `Fonts subsetted and vector text kept razor-sharp at ${(bestBytes.byteLength / 1024).toFixed(0)} KB (images downsampled to ${bestTier.colorDpi} DPI). To go strictly under ${targetKB} KB, try a higher target or "Force Smaller (Rasterize)".`,
+        `The text is still fully sharp at ${(bestBytes.byteLength / 1024).toFixed(0)} KB, with pictures reduced to ${bestTier.colorDpi} DPI. To get under ${targetKB} KB, raise the target or use "Force Smaller".`,
       ];
 
   return {

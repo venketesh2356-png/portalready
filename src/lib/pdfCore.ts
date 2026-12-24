@@ -330,11 +330,11 @@ export async function compressPagesToTargetPdf(
         );
       } else if (actualDpi < 100) {
         warnings.push(
-          `Compressed at ${actualDpi} DPI (~${(targetKB / totalPages).toFixed(1)} KB/page). Inspect the "100% Zoom" preview below — enable Grayscale or raise the target KB if small text looks soft.`,
+          `Compressed at ${actualDpi} DPI (~${(targetKB / totalPages).toFixed(1)} KB/page). Check the "100% Zoom" preview below. If small text looks blurry, turn on Black and white or raise the target KB.`,
         );
       } else if (verifyQ < 0.28) {
         warnings.push(
-          'Heavy JPEG compression was required to fit under this limit. Inspect the "100% Zoom" preview below to confirm text is crisp enough.',
+          'The picture quality had to be lowered a lot to fit this limit. Check the "100% Zoom" preview below to see if the text is clear enough.',
         );
       }
 
@@ -378,7 +378,7 @@ export async function compressPagesToTargetPdf(
     targetKB,
     targetMaxBytes,
     warnings: [
-      `Even at ${smallest.effectiveDpi} DPI and lowest quality, this ${totalPages}-page PDF could not fit strictly under ${targetKB} KB. Try enabling Grayscale mode, removing extra pages, or raising the KB limit.`,
+      `Even at ${smallest.effectiveDpi} DPI and the lowest quality, this ${totalPages}-page PDF is still over ${targetKB} KB. Turn on Black and white, remove pages you do not need, or raise the KB limit.`,
     ],
     originalBytes,
   };

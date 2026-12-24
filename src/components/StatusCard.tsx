@@ -1,5 +1,5 @@
 import { CheckCircle2, AlertTriangle, XCircle, Download, Share } from 'lucide-react';
-import { shareBlob, shareLabel } from '../lib/share';
+import { shareFiles, shareLabel } from '../lib/share';
 import { formatExactBytes, formatKB } from '../lib/units';
 import { useTr } from '../i18n';
 
@@ -66,7 +66,7 @@ export function StatusCard({
 }: StatusCardProps) {
   const tr = useTr();
   const styles = TONE_STYLES[tone];
-  const share = shareLabel(blob, filename);
+  const share = shareLabel([{ blob, filename }]);
   const Icon = tone === 'pass' ? CheckCircle2 : tone === 'warn' ? AlertTriangle : XCircle;
 
   return (
@@ -130,7 +130,7 @@ export function StatusCard({
           <button
             type="button"
             disabled={downloadDisabled}
-            onClick={() => shareBlob(blob, filename)}
+            onClick={() => shareFiles([{ blob, filename }], onDownload)}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Share className="h-4 w-4 shrink-0" aria-hidden="true" />

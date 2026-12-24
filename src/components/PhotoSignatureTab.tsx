@@ -26,10 +26,11 @@ import { FaceGuideOverlay } from './FaceGuideOverlay';
 import { findPresetById, isImagePreset, PRESETS_CHECKED_ON } from '../data/presets';
 import { compressCanvasToTarget } from '../lib/compressImage';
 import { triggerBlobDownload } from '../lib/download';
+import { findBorderGaps, hasVisibleBorder } from '../lib/emptyBorder';
 import { willLookBlurry } from '../lib/enlargement';
 import { getFaceGuide } from '../lib/faceGuide';
 import { useCustomSpec } from '../lib/remembered';
-import { shareBlob, shareLabel } from '../lib/share';
+import { shareFiles, shareLabel } from '../lib/share';
 import {
   createFlippedImageBlob,
   loadImageElement,
@@ -123,6 +124,7 @@ export function PhotoSignatureTab({
   const [result, setResult] = useState<ImageCompressionResult | null>(null);
   /** Size in the original photo of the part that made the result, when it is too small */
   const [blurrySource, setBlurrySource] = useState<{ width: number; height: number } | null>(null);
+  const [hasEmptyBorder, setHasEmptyBorder] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [processError, setProcessError] = useState<string | null>(null);
   const runIdRef = useRef(0);
@@ -292,6 +294,24 @@ export function PhotoSignatureTab({
           signatureStrength,
         });
 
+        // White space around a signature is normal, but a photo has to fill its frame
+        const isPhoto = resolvedSpec.role === 'photo' && !signatureCleanup;
+        const isSideways = rotation % 180 !== 0;
+        const pen = cropped.getContext('2d');
+        const emptyBorder =
+          isPhoto &&
+          croppedAreaPixels !== null &&
+          pen !== null &&
+          hasVisibleBorder(
+            findBorderGaps(croppedAreaPixels, {
+              width: isSideways ? activeImage.naturalHeight : activeImage.naturalWidth,
+              height: isSideways ? activeImage.naturalWidth : activeImage.naturalHeight,
+            }),
+            cropped.width,
+            cropped.height,
+            (x, y, w, h) => pen.getImageData(x, y, w, h).data,
+          );
+
         const rendered = stamp.enabled
           ? applyNameDateStamp(cropped, resolvedSpec.heightPx, stamp)
           : cropped;
@@ -320,6 +340,7 @@ export function PhotoSignatureTab({
           return nextUrl;
         });
         setResult(compressed);
+        setHasEmptyBorder(emptyBorder);
         const used = croppedAreaPixels && {
           width: Math.round(croppedAreaPixels.width),
           height: Math.round(croppedAreaPixels.height),
@@ -361,6 +382,7 @@ export function PhotoSignatureTab({
     resolvedSpec.minKB,
     resolvedSpec.maxKB,
     resolvedSpec.format,
+    resolvedSpec.role,
     activePreset?.embedDpiHeader,
     stamp,
     stampRegion.photoWidthPx,
@@ -393,6 +415,15 @@ export function PhotoSignatureTab({
     if (!result) return null;
     const limitText = formatLimitLabel(resolvedSpec.minKB, resolvedSpec.maxKB);
 
+    if (result.status === 'pass' && hasEmptyBorder) {
+      return {
+        tone: 'warn' as const,
+        headline: 'Right size, but part of the photo is empty',
+        detail:
+          'Your picture does not fill the whole box, so the file has an empty border. Zoom in or drag the picture until it covers the box.',
+      };
+    }
+
     if (result.status === 'pass' && blurrySource) {
       const used = `${blurrySource.width}×${blurrySource.height}`;
       const made = `${result.widthPx}×${result.heightPx}`;
@@ -412,7 +443,7 @@ export function PhotoSignatureTab({
         headline: 'Ready to upload — matches portal limits',
         detail:
           result.paddedBytes > 0
-            ? `Safely padded with +${formatKB(result.paddedBytes)} of standard JPEG COM metadata to stay above ${resolvedSpec.minKB} KB without altering pixels.`
+            ? `The file was too light, so ${formatKB(result.paddedBytes)} of hidden data was added to reach ${resolvedSpec.minKB} KB. Your picture looks exactly the same.`
             : `Exact dimensions (${result.widthPx}×${result.heightPx} px) and file size within ${limitText}.`,
       };
     }
@@ -423,8 +454,8 @@ export function PhotoSignatureTab({
         headline: `Smaller than minimum ${resolvedSpec.minKB} KB`,
         detail:
           result.format === 'jpeg'
-            ? 'Even at 99% quality this image is very clean and light. Enable "Safe Min-KB padding" below so strict portals do not reject it.'
-            : 'Lossless PNG is below the minimum KB floor. Switch to JPG to enable safe minimum-size padding.',
+            ? 'Your picture is clear, but the file is too light. Turn on "Reach the minimum KB" below so the portal does not reject it.'
+            : 'This PNG is lighter than the portal allows. Choose JPG so the app can reach the minimum KB.',
       };
     }
 
@@ -433,7 +464,7 @@ export function PhotoSignatureTab({
         tone: 'fail' as const,
         headline: `PNG exceeds ${limitText} limit`,
         detail:
-          'PNG is lossless and cannot compress by quality. Switch to JPG for exact KB targeting, or reduce the image dimensions.',
+          'A PNG only gets lighter when the picture gets smaller. Switch to JPG to meet the KB limit, or choose a smaller width and height.',
       };
     }
 
@@ -441,26 +472,25 @@ export function PhotoSignatureTab({
       tone: 'fail' as const,
       headline: `Cannot fit under ${limitText} at ${result.widthPx}×${result.heightPx} px`,
       detail:
-        'Even at the lowest JPEG quality (0.05), these dimensions exceed the KB limit. Reduce pixel dimensions or raise Max KB.',
+        'Even at the lowest quality, a picture this large is over the KB limit. Choose a smaller width and height, or raise Max KB.',
     };
-  }, [result, blurrySource, zoom, resolvedSpec.minKB, resolvedSpec.maxKB]);
+  }, [result, hasEmptyBorder, blurrySource, zoom, resolvedSpec.minKB, resolvedSpec.maxKB]);
 
   const badges = useMemo(() => {
     if (!result) return [];
     const list: string[] = [];
     list.push(result.format === 'jpeg' ? 'JPG' : 'PNG');
-    if (result.format === 'jpeg') list.push(`${result.dpi} DPI header`);
     if (result.qualityUsed !== null) list.push(`Quality ${Math.round(result.qualityUsed * 100)}%`);
     if (signatureCleanup) list.push('Signature cleanup ON');
     if (stamp.enabled) list.push('Name & Date stamp');
     if (heicConverted) list.push('HEIC → JPG');
-    if (result.paddedBytes > 0) list.push(`Padded +${result.paddedBytes.toLocaleString('en-US')} B`);
-    if (result.format === 'png' && !flattenWhite && !stamp.enabled) list.push('Alpha preserved');
+    if (result.paddedBytes > 0) list.push(`${result.paddedBytes.toLocaleString('en-US')} bytes of hidden data`);
+    if (result.format === 'png' && !flattenWhite && !stamp.enabled) list.push('Transparent background kept');
     return list;
   }, [result, signatureCleanup, flattenWhite, stamp.enabled, heicConverted]);
 
   const hasBottomBar = Boolean(result && sourceFile);
-  const barShareLabel = result && shareLabel(result.blob, outputFilename);
+  const barShareLabel = result && shareLabel([{ blob: result.blob, filename: outputFilename }]);
 
   return (
     <div className={hasBottomBar ? 'space-y-5 pb-20 sm:pb-4' : 'space-y-5'}>
@@ -685,7 +715,7 @@ export function PhotoSignatureTab({
                 <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
                   <div>
                     <span className="text-xs font-semibold text-slate-900">
-                      {tr('Flatten transparent background to White')}
+                      {tr('Make a transparent background white')}
                     </span>
                     <p className="text-[11px] text-slate-600">
                       {tr('Recommended for JPG so transparent PNG areas do not turn black.')}
@@ -707,7 +737,7 @@ export function PhotoSignatureTab({
                         {tr('Signature Cleanup (Enhance)')}
                       </span>
                       <p className="text-[11px] text-slate-600">
-                        {tr('High-contrast grayscale + shadow removal & pure white background boost for phone photos of signatures.')}
+                        {tr('For phone photos of signatures. Removes shadows, makes the paper white and the ink darker.')}
                       </p>
                     </div>
                     <input
@@ -752,10 +782,10 @@ export function PhotoSignatureTab({
                   <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
                     <div>
                       <span className="text-xs font-semibold text-slate-900">
-                        {tr(`Safe Min-KB padding (${resolvedSpec.minKB} KB floor)`)}
+                        {tr(`Reach the minimum KB (${resolvedSpec.minKB} KB)`)}
                       </span>
                       <p className="text-[11px] text-slate-600">
-                        {tr('Adds invisible standard JPEG comment bytes only when 99% quality is still under the minimum KB requirement.')}
+                        {tr('Adds hidden data only when the file is lighter than the portal allows. Your picture does not change.')}
                       </p>
                     </div>
                     <input
@@ -889,7 +919,9 @@ export function PhotoSignatureTab({
               <button
                 type="button"
                 disabled={isProcessing}
-                onClick={() => shareBlob(result.blob, outputFilename)}
+                onClick={() =>
+                  shareFiles([{ blob: result.blob, filename: outputFilename }], handleDownload)
+                }
                 aria-label={tr(barShareLabel)}
                 className="ml-auto inline-flex shrink-0 items-center rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-blue-700 active:bg-blue-50 disabled:opacity-40"
               >

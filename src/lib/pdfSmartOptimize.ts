@@ -868,7 +868,7 @@ export async function optimizePdfPreservingText(
   } catch (err) {
     console.error('Smart Mode could not parse this PDF', err);
     throw new Error(
-      'Fast Smart Mode could not rewrite this PDF. Try Deep Compress or Force Smaller (Raster) instead.',
+      'Fast Smart Mode could not rewrite this PDF. Try Deep Compress or Force Smaller instead.',
     );
   }
   const pageCount = baseDoc.getPageCount();
@@ -884,7 +884,7 @@ export async function optimizePdfPreservingText(
     stage: 'optimizing',
     currentPage: 1,
     totalPages: pageCount,
-    message: `Repacking ${pageCount}-page PDF losslessly...`,
+    message: `Repacking the ${pageCount}-page PDF...`,
   });
 
   // Save structurally cleaned baseline so every image pass starts from cleaned doc
@@ -1013,7 +1013,7 @@ export async function optimizePdfPreservingText(
     const kbPerPage = (targetKB / Math.max(1, pageCount)).toFixed(1);
     const fontReason =
       sizeBreakdown.fontsBytes > 250_000
-        ? ` Embedded fonts alone take ${fontsMB} MB — try "Deep Compress (Ghostscript)" to subset fonts while keeping text searchable.`
+        ? ` The fonts alone take ${fontsMB} MB. Try Deep Compress to shrink them and keep the text searchable.`
         : '';
 
     return {
@@ -1026,7 +1026,7 @@ export async function optimizePdfPreservingText(
       targetMaxBytes,
       preservedVectorText: true,
       warnings: [
-        `${textIsOcrLayer ? 'Kept the searchable text layer' : 'Kept all text razor-sharp'} at ${(bestBytes.length / 1024).toFixed(0)} KB (${bestImagesOptimized} image${bestImagesOptimized === 1 ? '' : 's'} compressed${duplicatesRemoved > 0 ? `, ${duplicatesRemoved} duplicate${duplicatesRemoved === 1 ? '' : 's'} merged` : ''}).${fontReason} Reaching ${targetKB} KB across ${pageCount} pages (~${kbPerPage} KB/page) otherwise requires a higher limit or "Force Smaller (Rasterize)".`,
+        `${textIsOcrLayer ? 'Kept the searchable text layer' : 'Kept all text sharp'} at ${(bestBytes.length / 1024).toFixed(0)} KB (${bestImagesOptimized} image${bestImagesOptimized === 1 ? '' : 's'} compressed${duplicatesRemoved > 0 ? `, ${duplicatesRemoved} duplicate${duplicatesRemoved === 1 ? '' : 's'} merged` : ''}).${fontReason} Reaching ${targetKB} KB across ${pageCount} pages (~${kbPerPage} KB/page) otherwise requires a higher limit or "Force Smaller".`,
       ],
       originalBytes,
       sizeBreakdown,

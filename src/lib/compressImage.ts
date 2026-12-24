@@ -1,6 +1,7 @@
 import type { ImageCompressionResult, ImageOutputFormat } from '../types/portal';
 import { canvasToBlob, canvasToJpegBytes } from './imageEngine';
 import { padJpegWithComments, setJpegDpi } from './jpegUtils';
+import { setPngDpi } from './pngUtils';
 import { computeSafeBounds } from './units';
 
 export interface CompressCanvasOptions {
@@ -39,7 +40,8 @@ export async function compressCanvasToTarget(
   const { minBytes, maxBytes, dualSafeApplied } = computeSafeBounds(minKB, maxKB);
 
   if (format === 'png') {
-    const blob = await canvasToBlob(canvas, 'image/png');
+    const encoded = await canvasToBlob(canvas, 'image/png');
+    const blob = embedDpiHeader ? await setPngDpi(encoded, dpi) : encoded;
     const bytes = blob.size;
     return {
       blob,
